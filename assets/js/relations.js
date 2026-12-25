@@ -5,7 +5,8 @@
 
    · 관계선 끝에 "@그룹id" 를 쓰면 인물 ↔ 유닛, 유닛 ↔ 유닛 관계가 됩니다.
    · data.extras 의 인물(원작 캐릭터 등)은 점선 테두리 + "원작" 표기로 구분됩니다.
-   · 화살표는 인물이나 유닛에 마우스를 올렸을 때만 나타납니다.
+   · 관계선은 그리지 않습니다. 마우스를 올리면 연결된 인물만 밝아지고, 누르면 설명 패널이 열립니다.
+   · 관계 유형 색과 방향(dir)은 설명 패널에서만 쓰입니다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -60,7 +61,7 @@
           }).join("") + "</div></section>";
       }).join("") +
       '<svg class="rel-svg" aria-hidden="true"><defs></defs><g class="links"></g><g class="tags"></g></svg></div>' +
-      '<p class="rel-hint">인물이나 유닛 이름에 마우스를 올리면 관계 방향이 표시되고, 누르면 자세한 관계를 볼 수 있습니다.</p>';
+      '<p class="rel-hint">마우스를 올리면 연결된 인물이 표시되고, 누르면 관계 설명이 열립니다.</p>';
 
     var drawer = doc.querySelector(".rel-drawer");
     if (!drawer) {
@@ -109,7 +110,7 @@
         if (!a || !b) return;
         var key = [l.from, l.to].sort().join("|");
         var k = pairCount[key] = (pairCount[key] || 0) + 1;
-        var s0 = edge(a, b.x, b.y, 4), e0 = edge(b, a.x, a.y, 6);
+        var s0 = edge(a, b.x, b.y, 4), e0 = edge(b, a.x, a.y, 4);
         var dx = e0.x - s0.x, dy = e0.y - s0.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
         var bend = (0.14 + (k - 1) * 0.14) * (k % 2 ? 1 : -1) * Math.min(d, 600);
         var mx = (s0.x + e0.x) / 2 - uy * bend, my = (s0.y + e0.y) / 2 + ux * bend;
@@ -118,24 +119,12 @@
         p.setAttribute("class", "link " + (t.line || "solid") + (isG(l.from) || isG(l.to) ? " to-group" : ""));
         p.setAttribute("stroke", t.color);
         p.setAttribute("data-from", l.from); p.setAttribute("data-to", l.to);
-        var mk = "url(#rel-arrow-" + t.id + ")";
-        if (l.dir !== "none") p.style.setProperty("--me", mk);
-        if (l.dir === "both") p.style.setProperty("--ms", mk);
         gLinks.appendChild(p);
         if (animate && !H().RM && (t.line || "solid") === "solid") {
           var len = p.getTotalLength();
           p.style.setProperty("--len", len); p.style.setProperty("--i", i);
           p.classList.add("draw");
         }
-        var lx = 0.25 * s0.x + 0.5 * mx + 0.25 * e0.x, ly = 0.25 * s0.y + 0.5 * my + 0.25 * e0.y;
-        var g = doc.createElementNS(NS, "g");
-        g.setAttribute("class", "tag"); g.setAttribute("data-from", l.from); g.setAttribute("data-to", l.to);
-        var txt = (t.label || "") + (l.label ? " · " + l.label : "");
-        var tx = doc.createElementNS(NS, "text"); tx.textContent = txt; tx.setAttribute("x", lx); tx.setAttribute("y", ly + 4); tx.setAttribute("text-anchor", "middle");
-        var rc = doc.createElementNS(NS, "rect");
-        g.appendChild(rc); g.appendChild(tx); gTags.appendChild(g);
-        var w = (tx.getComputedTextLength ? tx.getComputedTextLength() : txt.length * 6) + 16;
-        rc.setAttribute("x", lx - w / 2); rc.setAttribute("y", ly - 10); rc.setAttribute("width", w); rc.setAttribute("height", 20); rc.setAttribute("rx", 10); rc.setAttribute("stroke", t.color);
       });
       applyFocus();
     }

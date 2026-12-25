@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RELATIONS | HALCYON</title>
+  <title>RELATIONS | PERSONA ARCHIVE</title>
   <meta name="theme-color" content="#0a0d14">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="assets/css/halcyon.css?v=4">
-  <script>document.documentElement.classList.add("js")</script>
+  <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("hc-summon")){sessionStorage.removeItem("hc-summon");document.documentElement.classList.add("from-summon")}}catch(e){}</script>
 </head>
 <body>
   <main class="wide">
     <header class="page-head">
       <span class="label kicker">RELATION MAP</span>
       <h1 class="page-title"><span class="rise"><span>RELATIONS</span></span></h1>
-      <p class="page-lede" data-reveal>그룹별 인물과 서로의 관계를 정리한 관계도입니다. 선의 색은 관계 유형을, 화살표는 관계의 방향을 나타냅니다.</p>
+      <p class="page-lede" data-reveal>그룹별 인물과 서로의 관계를 정리한 관계도입니다. 인물이나 유닛을 누르면 관계 설명을 볼 수 있습니다.</p>
     </header>
     <div data-relations></div>
   </main>

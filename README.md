@@ -1,4 +1,4 @@
-# HALCYON — ARCH PERSONA DATABASE
+# PERSONA ARCHIVE
 
 CherryMango님의 ARCH 세계관 기반 비공식 2차 창작 페르소나 아카이브.
 이 사이트는 AI(Claude)의 도움을 받아 디자인·제작되었습니다.

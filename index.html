@@ -3,38 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HALCYON | ARCH PERSONA DATABASE</title>
+  <title>PERSONA ARCHIVE</title>
   <meta name="theme-color" content="#0a0d14">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="assets/css/halcyon.css?v=4">
-  <script>document.documentElement.classList.add("js")</script>
+  <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("hc-summon")){sessionStorage.removeItem("hc-summon");document.documentElement.classList.add("from-summon")}}catch(e){}</script>
   <meta name="description" content="CherryMango님의 ARCH 세계관 기반 비공식 창작 설정 아카이브">
 </head>
 <body class="home">
-  <main class="col">
-    <section class="home-hero">
-      <h1 class="home-title"><span class="rise"><span>Halcyon</span></span></h1>
-      <p class="home-lede" data-reveal>CherryMango님의 ARCH 세계관 기반 비공식 창작 설정을 기록합니다.</p>
-      <div class="home-notes" data-reveal style="--i:1">
-        <p>본 사이트는 PC 환경에서의 열람을 기준으로 최적화되어 있습니다.</p>
-        <p>또한 본 사이트는 개인 2차 창작 사이트이며 설정은 수시로 갱신될 수 있습니다.</p>
-        <p>원작 및 원작자와 공식적인 관계가 없습니다.</p>
+  <main class="col wide home-wrap">
+    <section class="home-top">
+      <h1 class="home-title"><span class="rise"><span>Persona</span></span><span class="rise" style="--i:1"><span>Archive</span></span></h1>
+      <div class="home-text">
+        <p class="home-lede" data-reveal>CherryMango님의 ARCH 세계관 기반 비공식 창작 설정을 기록합니다.</p>
+        <div class="home-notes" data-reveal style="--i:1">
+          <p>본 사이트는 PC 환경에서의 열람을 기준으로 최적화되어 있습니다.</p>
+          <p>또한 본 사이트는 개인 2차 창작 사이트이며 설정은 수시로 갱신될 수 있습니다.</p>
+          <p>원작 및 원작자와 공식적인 관계가 없습니다.</p>
+        </div>
+        <div class="home-notice" data-reveal style="--i:2">
+          <p>일부 설정에는 민감한 소재가 포함될 수 있으며, 사이트에 등장하는 지명과 인물은 현실과 아무런 관련이 없습니다.</p>
+          <p>이 사이트는 AI(Claude)의 도움을 받아 디자인·제작되었으며, 사이트 내 모든 이미지는 AI 생성 이미지를 포함합니다.</p>
+        </div>
       </div>
-      <nav class="home-faces" data-faces data-reveal style="--i:2" aria-label="등록 인물"></nav>
     </section>
 
-    <nav class="home-index" aria-label="메뉴" data-reveal>
-      <a class="home-card" href="roster"><b>ROSTER</b><span>페르소나 프로필 명부</span><svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
-      <div class="home-card"><b>UNIT</b><span>창작 유닛 설정</span><div class="home-units"><a href="alpha">VANGUARD ∅</a><a href="rearguard">REARGUARD</a><a href="sfs">S.F.S.</a></div></div>
-      <a class="home-card" href="relations"><b>RELATIONS</b><span>인물 관계도</span><svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
-      <a class="home-card" href="prompt"><b>PROMPT</b><span>이미지 프롬프트 기록</span><svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+    <nav class="home-menu" aria-label="메뉴">
+      <a class="hm-item" href="roster" data-reveal style="--i:1"><span class="hm-t">Roster</span><span class="hm-d">페르소나 프로필 명부</span></a>
+      <div class="hm-item" data-reveal style="--i:2"><span class="hm-t">Units</span><span class="hm-d">창작 유닛 설정</span>
+        <span class="hm-sub"><a href="alpha">VANGUARD ∅</a><a href="rearguard">REARGUARD</a><a href="sfs">S.F.S.</a></span></div>
+      <a class="hm-item" href="relations" data-reveal style="--i:3"><span class="hm-t">Relations</span><span class="hm-d">인물 관계도</span></a>
+      <a class="hm-item" href="prompt" data-reveal style="--i:4"><span class="hm-t">Prompt</span><span class="hm-d">이미지 프롬프트 기록</span></a>
     </nav>
-
-    <div class="home-notice" data-reveal>
-      <span class="label notice-label">NOTICE</span>
-      <p>일부 설정에는 민감한 소재가 포함될 수 있으며, 사이트에 등장하는 지명과 인물은 현실과 아무런 관련이 없습니다. 사이트 내 모든 이미지는 AI 생성 이미지를 포함합니다.</p>
-    </div>
   </main>
 
   <script src="data/characters.js?v=4"></script>

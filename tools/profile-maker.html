@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PROFILE MAKER | HALCYON</title>
+  <title>PROFILE MAKER | PERSONA ARCHIVE</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="../assets/css/halcyon.css?v=4">
@@ -90,6 +90,12 @@
     .phase.before { border-color: rgba(233,237,242,.35); }
     .phase.after { border-color: var(--accent); }
     .phase.after > .ph { color: var(--accent); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatches label { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text-2); }
+    .swatches label i { width: 14px; height: 14px; border-radius: 50%; background: var(--sw); }
+    .swatches input { position: absolute; opacity: 0; pointer-events: none; }
+    .swatches label:has(input:checked) { border-color: var(--text); color: var(--text); background: rgba(255,255,255,.06); }
+    .swatches label:has(input:focus-visible) { outline: 2px solid var(--accent); }
     .fxpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .fxpick label { position: relative; display: grid; gap: 2px; padding: 9px 10px; border: 1px solid var(--line-2); cursor: pointer; font-size: 12px; font-weight: 750; }
     .fxpick label small { font-size: 10.5px; font-weight: 500; color: var(--text-3); line-height: 1.4; }
@@ -109,7 +115,7 @@
 <body data-no-chrome>
 <div class="mk">
   <div class="mk-top">
-    <h1>PROFILE MAKER<small>HALCYON · 개인용</small></h1>
+    <h1>PROFILE MAKER<small>PERSONA ARCHIVE · 개인용</small></h1>
     <select id="loadSel" style="width:auto;min-width:180px" aria-label="기존 프로필 불러오기"><option value="">기존 프로필 불러오기…</option></select>
     <button class="tbtn" type="button" id="btnNew">새 프로필</button>
     <label class="tbtn" style="cursor:pointer">파일 열기<input type="file" id="fileIn" accept=".html,.json" hidden></label>
@@ -140,6 +146,7 @@
   var KEY = "hc-profile-maker-draft";
 
   var ATTRS = [["", "없음"], ["fire", "불"], ["water", "물"], ["wind", "바람"], ["lightning", "번개"], ["ice", "얼음"], ["plant", "풀"], ["none", "무속성"]];
+  var SUMMON = [["", "자동", "linear-gradient(135deg,#ea473b,#1798d4,#23c56e,#f8bf00)"], ["fire", "불", "#ea473b"], ["water", "물", "#1798d4"], ["wind", "바람", "#23c56e"], ["lightning", "번개", "#f8bf00"], ["ice", "얼음", "#9cd2d3"], ["plant", "풀", "#65b161"], ["none", "무속성", "#64748b"]];
   var EFFECTS = [["none", "없음", "일반 백로그"], ["glitch", "글리치", "데이터 손상 → 보안 해제"], ["blizzard", "눈보라", "화이트아웃 → 녹아 드러남"], ["polaris", "북극성", "별자리 → 북극성 섬광"]];
   var TRIGGERS = [["last-next", "마지막 페이지에서 NEXT 를 누르면"], ["button", "‘기록 해제 요청’ 버튼을 누르면"], ["image-click", "백로그 이미지를 여러 번 클릭하면"]];
 
@@ -270,6 +277,12 @@
       input("hero.image", "배경 이미지 경로", "", "images/profile/이름_sg.png") +
       '<div class="grid2">' + input("hero.badge", "우측 상단 배지", "", "S-CLASS ENTITY") + input("hero.label", "이름 위 라벨", "", "THREAT LEVEL : FORTRESS") + "</div>" +
       input("hero.title", "이름 (큰 글씨)", "", "KAIN") + input("hero.phrase", "캐치프레이즈 (줄바꿈 그대로 표시)", "area") + input("hero.quote", "좌측 상단 대사") + "</div></div>";
+    h += '<div class="group-title">로스터 클릭 연출</div><div class="card-ed open"><div class="bd" style="display:grid">' +
+      '<p class="hint">로스터에서 이 캐릭터를 눌렀을 때 뜨는 빛 색이에요. 대사는 위의 <b>좌측 상단 대사</b>를 그대로 씁니다. 자동은 <b>data/characters.js</b>의 속성 색을 따라가요.</p>' +
+      '<div class="swatches" role="radiogroup" aria-label="연출 색">' + SUMMON.map(function (a) {
+        var v = (D.hero && D.hero.summon) || "";
+        return '<label style="--sw:' + a[2] + '"><input type="radio" name="summon-c" value="' + a[0] + '" data-path="hero.summon"' + (a[0] === v ? " checked" : "") + '><i></i>' + a[1] + "</label>";
+      }).join("") + "</div></div></div>";
     h += '<div class="group-title">섹션 · 드래그하거나 ↑↓로 순서 변경</div><div data-dnd="sections">';
     D.sections.forEach(function (s, i) {
       var sc = SCHEMA[s.type] || { name: s.type, desc: "" };
@@ -368,9 +381,9 @@
     d = clean(d);
     var json = JSON.stringify(d, null, 1).replace(/<\//g, "<\\/");
     var t = (d.hero && d.hero.title) || "PROFILE";
-    return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>' + esc(t) + ' | HALCYON ARCHIVE</title>\n  <meta name="theme-color" content="#0a0d14">\n' +
+    return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>' + esc(t) + ' | PERSONA ARCHIVE</title>\n  <meta name="theme-color" content="#0a0d14">\n' +
       '  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">\n' +
-      '  <link rel="stylesheet" href="assets/css/halcyon.css?v=' + V + '">\n  <script>document.documentElement.classList.add("js")<\/script>\n</head>\n<body>\n' +
+      '  <link rel="stylesheet" href="assets/css/halcyon.css?v=' + V + '">\n  <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("hc-summon")){sessionStorage.removeItem("hc-summon");document.documentElement.classList.add("from-summon")}}catch(e){}<\/script>\n</head>\n<body>\n' +
       '  <!-- HALCYON PROFILE · 이 페이지의 내용은 아래 JSON 에 있습니다. tools/profile-maker.html 에서 불러와 수정할 수 있어요. -->\n  <div data-profile></div>\n' +
       '  <script type="application/json" id="profile-data">\n' + json + '\n  <\/script>\n\n' +
       '  <script src="data/characters.js?v=' + V + '"><\/script>\n  <script src="assets/js/halcyon.js?v=' + V + '"><\/script>\n</body>\n</html>\n';
