@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROMPT ARCHIVE | HALCYON</title>
+  <meta name="theme-color" content="#0a0d14">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/halcyon.css?v=4">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+  <main class="wide">
+    <header class="page-head">
+      <span class="label kicker">ARCH VISUAL RECORDS</span>
+      <h1 class="page-title"><span class="rise"><span>PROMPT ARCHIVE</span></span></h1>
+      <p class="page-lede" data-reveal>SELECT IMAGE TO VIEW PROMPT</p>
+    </header>
+    <div class="strip-bar">
+      <div class="strip-now" aria-live="polite"><b data-now-title></b><span data-now-index></span></div>
+      <div class="strip-ctrl"><button class="icon-btn" type="button" data-strip-prev aria-label="이전"></button><button class="icon-btn" type="button" data-strip-next aria-label="다음"></button></div>
+    </div>
+    <div class="strip" data-strip aria-label="프롬프트 기록"></div>
+  </main>
+
+  <div class="dialog" data-prompt-dialog aria-hidden="true">
+    <button class="dialog-dim" type="button" data-d-dismiss tabindex="-1" aria-label="닫기"></button>
+    <section class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <figure class="dialog-visual"><img data-d-img src="data:," alt=""></figure>
+      <div class="dialog-body">
+        <header class="dialog-head"><div><span class="label">ARCHIVED PROMPT</span><h2 class="dialog-title" id="dTitle" data-d-title></h2></div><button class="icon-btn" type="button" data-d-close data-d-dismiss aria-label="닫기"></button></header>
+        <div class="dialog-bar"><span class="label">PROMPT DATA</span><span class="label num" data-d-index></span></div>
+        <pre class="dialog-prompt" data-d-prompt tabindex="0"></pre>
+        <footer class="dialog-foot"><div class="strip-ctrl"><button class="btn" type="button" data-d-prev></button><button class="btn" type="button" data-d-next></button></div><div class="strip-ctrl"><span class="copy-state" data-d-state aria-live="polite"></span><button class="btn solid" type="button" data-d-copy>COPY PROMPT</button></div></footer>
+      </div>
+    </section>
+  </div>
+
+  <script src="data/characters.js?v=4"></script>
+  <script src="data/prompts.js?v=4"></script>
+  <script src="assets/js/halcyon.js?v=4"></script>
+</body>
+</html>
