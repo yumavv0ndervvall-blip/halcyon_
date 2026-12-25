@@ -9,15 +9,14 @@
   "use strict";
 
   var NAV = [
-    { label: "MAIN", href: "index" },
-    { label: "ROSTER", href: "roster" },
-    { label: "UNIT", children: [
+    { label: "Roster", href: "roster" },
+    { label: "Units", children: [
       { label: "VANGUARD ∅", href: "alpha" },
       { label: "REARGUARD", href: "rearguard" },
       { label: "S.F.S.", href: "sfs" }
     ] },
-    { label: "RELATIONS", href: "relations" },
-    { label: "PROMPT", href: "prompt" }
+    { label: "Relations", href: "relations" },
+    { label: "Prompt", href: "prompt" }
   ];
 
   var FOOTER_TEXT = [
@@ -115,9 +114,9 @@
     }).join("");
     var nav = doc.createElement("header");
     nav.className = "site-nav";
-    nav.innerHTML = '<div class="site-nav-inner"><a class="brand" href="' + BASE + 'index">HALCYON<small>ARCH PERSONA DATABASE</small></a>' +
+    nav.innerHTML = '<div class="site-nav-inner"><a class="brand" href="' + BASE + 'index" aria-label="HALCYON 메인">HALCYON</a>' +
       '<nav class="nav-menu" id="navMenu" aria-label="주요 메뉴">' + items + "</nav>" +
-      '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navMenu">MENU<i aria-hidden="true"></i></button></div>' +
+      '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="메뉴"><i aria-hidden="true"></i></button></div>' +
       '<span class="nav-progress" aria-hidden="true"></span>';
     doc.body.insertBefore(nav, doc.body.firstChild);
 
@@ -216,44 +215,9 @@
     H.observe($$("[data-reveal], [data-reveal-img], .sec-head, .sec_head, .rise, .hero_card"));
   }
 
-  /* ------------------------------------------------------------ cursor */
-  function cursor() {
-    if (!FINE || RM || doc.body.hasAttribute("data-no-chrome")) return;
-    var dot = doc.createElement("div"), ring = doc.createElement("div");
-    dot.className = "cursor-dot"; ring.className = "cursor-ring"; ring.innerHTML = "<span></span>";
-    doc.body.appendChild(dot); doc.body.appendChild(ring);
-    root.classList.add("has-cursor");
-    var label = $("span", ring);
-    var x = -100, y = -100, rx = -100, ry = -100, raf = null;
-    function loop() {
-      rx += (x - rx) * 0.2; ry += (y - ry) * 0.2;
-      dot.style.transform = "translate(" + x + "px," + y + "px)";
-      ring.style.transform = "translate(" + rx.toFixed(1) + "px," + ry.toFixed(1) + "px)";
-      raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.2 ? requestAnimationFrame(loop) : null;
-    }
-    addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "mouse") return;
-      x = e.clientX; y = e.clientY;
-      root.classList.add("cursor-on");
-      if (!raf) raf = requestAnimationFrame(loop);
-    }, { passive: true });
-    doc.addEventListener("pointerleave", function () { root.classList.remove("cursor-on"); });
-    addEventListener("blur", function () { root.classList.remove("cursor-on"); });
-    addEventListener("pointerdown", function () { root.classList.add("cursor-down"); });
-    addEventListener("pointerup", function () { root.classList.remove("cursor-down"); });
-    doc.addEventListener("pointerover", function (e) {
-      var t = e.target;
-      var lab = t.closest && t.closest("[data-cursor]");
-      var hov = t.closest && t.closest('a, button, [role="button"], label, select, .zoomable, summary');
-      var txt = t.closest && t.closest("input, textarea, [contenteditable]");
-      root.classList.toggle("cursor-text", !!txt);
-      if (lab) { label.textContent = lab.getAttribute("data-cursor"); root.classList.add("cursor-label"); root.classList.remove("cursor-hover"); }
-      else { root.classList.remove("cursor-label"); root.classList.toggle("cursor-hover", !!hov); }
-    });
-  }
-
   /* ---------------------------------------------------------- lightbox
-     Single click opens; the image grows from where it sits (FLIP). */
+     Single click opens. Only opacity/transform animate (GPU), the image is
+     decoded before it is shown, and the page never reflows. */
   var LB = null;
   function lightbox() {
     LB = doc.createElement("div");
@@ -261,81 +225,45 @@
     LB.setAttribute("role", "dialog");
     LB.setAttribute("aria-modal", "true");
     LB.setAttribute("aria-label", "이미지 크게 보기");
-    LB.innerHTML = '<div class="lightbox-dim"></div><img class="lightbox-img" alt=""><button class="lightbox-close" type="button" aria-label="닫기">' + ICON.close + "</button>";
+    LB.innerHTML = '<div class="lightbox-dim"></div><img class="lightbox-img" alt="" decoding="async"><button class="lightbox-close" type="button" aria-label="닫기">' + ICON.close + "</button>";
     doc.body.appendChild(LB);
-    var img = $(".lightbox-img", LB), busy = false, src = null, lastFocus = null, target = null;
-
-    function fit(w, h) {
-      var mw = innerWidth * 0.92, mh = innerHeight * 0.88;
-      var s = Math.min(mw / w, mh / h, 1.6);
-      var W = Math.round(w * s), Hh = Math.round(h * s);
-      return { w: W, h: Hh, x: Math.round((innerWidth - W) / 2), y: Math.round((innerHeight - Hh) / 2) };
-    }
-    function fromRect(el, t) {
-      var r = el.getBoundingClientRect();
-      var s = Math.max(r.width / t.w, r.height / t.h);
-      var w = t.w * s, h = t.h * s;
-      return { x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, s: s, r: r };
-    }
-    function open(el) {
-      if (busy || LB.classList.contains("is-open")) return;
+    var img = $(".lightbox-img", LB), lastFocus = null, open = false, token = 0;
+    function show(el) {
+      if (open) return;
       var thumb = el.tagName === "IMG" ? el : $("img", el);
-      if (!thumb || !thumb.naturalWidth) return;
-      busy = true; src = el; lastFocus = doc.activeElement;
-      var full = el.getAttribute("data-full") || thumb.currentSrc || thumb.src;
-      target = fit(thumb.naturalWidth, thumb.naturalHeight);
-      img.src = thumb.currentSrc || thumb.src;
+      if (!thumb) return;
+      open = true; lastFocus = doc.activeElement;
+      var t = ++token;
+      var src = el.getAttribute("data-full") || thumb.currentSrc || thumb.src;
       img.alt = thumb.alt || "";
-      img.style.width = target.w + "px"; img.style.height = target.h + "px";
-      var f = fromRect(thumb, target);
-      var clipX = Math.max(0, (target.w * f.s - f.r.width) / 2 / f.s), clipY = Math.max(0, (target.h * f.s - f.r.height) / 2 / f.s);
       LB.classList.add("is-open");
       H.lock(true);
-      var end = "translate(" + target.x + "px," + target.y + "px) scale(1)";
-      var anim = img.animate([
-        { transform: "translate(" + f.x + "px," + f.y + "px) scale(" + f.s + ")", clipPath: "inset(" + clipY + "px " + clipX + "px)" },
-        { transform: end, clipPath: "inset(0px 0px)" }
-      ], { duration: RM ? 1 : 560, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
-      thumb.style.visibility = "hidden";
-      anim.onfinish = function () {
-        busy = false;
-        img.style.transform = end; anim.cancel();
-        $(".lightbox-close", LB).focus();
-        if (full && full !== img.src) { var p = new Image(); p.onload = function () { img.src = full; }; p.src = full; }
-      };
+      img.src = src;
+      var go = function () { if (t !== token) return; requestAnimationFrame(function () { LB.classList.add("is-shown"); $(".lightbox-close", LB).focus({ preventScroll: true }); }); };
+      if (img.decode) img.decode().then(go, go); else go();
     }
-    function close() {
-      if (busy || !LB.classList.contains("is-open")) return;
-      busy = true;
-      var thumb = src.tagName === "IMG" ? src : $("img", src);
-      var r = thumb.getBoundingClientRect();
-      var visible = r.bottom > 0 && r.top < innerHeight;
-      var f = fromRect(thumb, target);
-      var clipX = Math.max(0, (target.w * f.s - f.r.width) / 2 / f.s), clipY = Math.max(0, (target.h * f.s - f.r.height) / 2 / f.s);
-      LB.classList.remove("is-open");
-      var frames = visible ?
-        [{ transform: img.style.transform, clipPath: "inset(0px 0px)" }, { transform: "translate(" + f.x + "px," + f.y + "px) scale(" + f.s + ")", clipPath: "inset(" + clipY + "px " + clipX + "px)" }] :
-        [{ opacity: 1 }, { opacity: 0 }];
-      var anim = img.animate(frames, { duration: RM ? 1 : 460, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
-      anim.onfinish = function () {
-        thumb.style.visibility = "";
-        img.removeAttribute("src"); img.style.transform = ""; anim.cancel();
-        busy = false; H.lock(false);
+    function hide() {
+      if (!open) return;
+      open = false; token++;
+      LB.classList.remove("is-shown");
+      setTimeout(function () {
+        if (open) return;
+        LB.classList.remove("is-open"); img.removeAttribute("src"); H.lock(false);
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-      };
+      }, 280);
     }
-    LB.addEventListener("click", close);
+    LB.addEventListener("click", hide);
     LB.addEventListener("keydown", function (e) { H.trap(LB, e); });
-    doc.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    doc.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
     doc.addEventListener("click", function (e) {
       var z = e.target.closest && e.target.closest(".zoomable");
       if (!z || z.hasAttribute("data-zoom-off")) return;
       e.preventDefault();
-      open(z);
+      show(z);
     });
     doc.addEventListener("keydown", function (e) {
       var z = doc.activeElement;
-      if ((e.key === "Enter" || e.key === " ") && z && z.classList && z.classList.contains("zoomable")) { e.preventDefault(); open(z); }
+      if ((e.key === "Enter" || e.key === " ") && z && z.classList && z.classList.contains("zoomable")) { e.preventDefault(); show(z); }
     });
     H.zoomPrepare();
   }
@@ -343,7 +271,6 @@
     $$(".zoomable", ctx).forEach(function (z) {
       if (z.tagName !== "A" && z.tagName !== "BUTTON" && !z.hasAttribute("tabindex")) z.setAttribute("tabindex", "0");
       if (!z.hasAttribute("role") && z.tagName !== "A") z.setAttribute("role", "button");
-      if (!z.hasAttribute("data-cursor")) z.setAttribute("data-cursor", "VIEW");
       var im = z.tagName === "IMG" ? z : $("img", z);
       if (im && !z.getAttribute("aria-label")) z.setAttribute("aria-label", (im.alt || "이미지") + " 크게 보기");
     });
@@ -362,49 +289,13 @@
 
   /* ------------------------------------------------------------- home */
   function home() {
-    var boot = $("[data-boot]");
-    var title = $("[data-scramble]");
-    function scramble() {
-      if (!title || RM) return;
-      var final = title.getAttribute("data-scramble");
-      var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#";
-      var t0 = performance.now(), dur = 1100;
-      (function step(now) {
-        var p = Math.min(1, (now - t0) / dur);
-        var out = "";
-        for (var i = 0; i < final.length; i++) {
-          var ch = final[i];
-          if (ch === " " || ch === "\n") { out += ch; continue; }
-          out += (i / final.length < p * 1.15) ? ch : chars[Math.floor(Math.random() * chars.length)];
-        }
-        title.firstElementChild.textContent = out;
-        if (p < 1) requestAnimationFrame(step); else title.firstElementChild.textContent = final;
-      })(t0);
-    }
-    if (boot) {
-      if (sGet("hc-boot") || RM) { boot.remove(); scramble(); }
-      else {
-        sSet("hc-boot", "1");
-        boot.hidden = false;
-        var lines = $$(".boot-log div", boot), done = false;
-        lines.forEach(function (l, i) { setTimeout(function () { l.classList.add("on"); }, 120 + i * 160); });
-        requestAnimationFrame(function () { boot.classList.add("go"); });
-        var finish = function () {
-          if (done) return; done = true;
-          boot.classList.add("done");
-          setTimeout(scramble, 250);
-          setTimeout(function () { boot.remove(); }, 850);
-          doc.removeEventListener("keydown", finish);
-        };
-        boot.addEventListener("click", finish);
-        doc.addEventListener("keydown", finish);
-        setTimeout(finish, 1500);
-      }
-    } else scramble();
-
+    var faces = $("[data-faces]");
+    if (!faces) return;
     var C = H.chars();
-    $$('[data-count="roster"]').forEach(function (e) { e.textContent = pad(C.list.length); });
-    if (window.HALCYON_PROMPTS) $$('[data-count="prompt"]').forEach(function (e) { e.textContent = pad(window.HALCYON_PROMPTS.length); });
+    faces.innerHTML = C.list.map(function (c) {
+      var href = C.href(c) || BASE + "roster";
+      return '<a href="' + href + '" data-attr="' + esc(c.attr) + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) + '"><img src="' + C.img(c) + '" alt="" loading="lazy" decoding="async"></a>';
+    }).join("") + "<span>" + pad(C.list.length) + " PERSONAS</span>";
   }
 
   /* ------------------------------------------------------------ roster */
@@ -424,7 +315,7 @@
         '<div class="card-grid">' + members.map(function (c) {
           var href = C.href(c);
           var tag = href ? "a" : "button";
-          return "<" + tag + ' class="card' + (href ? " is-open" : "") + '" ' + (href ? 'href="' + href + '"' : 'type="button"') + ' data-attr="' + esc(c.attr) + '" data-id="' + esc(c.id) + '" data-cursor="' + (href ? "OPEN" : "SOON") + '" aria-label="' + esc(c.name) + (href ? " 프로필 열기" : " — 프로필 준비 중") + '">' +
+          return "<" + tag + ' class="card' + (href ? " is-open" : "") + '" ' + (href ? 'href="' + href + '"' : 'type="button"') + ' data-attr="' + esc(c.attr) + '" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name) + (href ? " 프로필 열기" : " — 프로필 준비 중") + '">' +
             '<span class="card-media"><img src="' + C.img(c) + '" alt="" width="650" height="950" loading="lazy" decoding="async"' + (href ? ' style="view-transition-name:pf-' + esc(c.id) + '"' : "") + "></span>" +
             '<span class="card-info"><span class="card-name">' + esc(c.name) + '</span><span class="card-code">' + esc(c.code) + '</span><span class="attr-tag" data-attr="' + esc(c.attr) + '">' + esc(c.grade) + "</span></span></" + tag + ">";
         }).join("") + "</div></section>";
@@ -483,12 +374,99 @@
       setView(saved === "list" ? "list" : "grid");
     }
     host.addEventListener("click", function (e) {
+      var o = e.target.closest("a.card");
+      if (o && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); H.summon(C.byId[o.getAttribute("data-id")], o.href); return; }
       var c = e.target.closest("button.card"); if (!c) return;
       H.toast(c.querySelector(".card-name").textContent + "의 프로필은 아직 준비 중입니다.", "RECORD PENDING");
     });
     apply(false);
     $$(".roster-group", host).forEach(function (g) { g.setAttribute("data-reveal", ""); });
   }
+
+
+  /* ------------------------------------------------------- summon (gacha)
+     로스터에서 프로필을 열 때: 빛기둥 → 섬광 → 카드 등장 → 대사 → 프로필로 이동.
+     대사는 그 캐릭터 프로필의 상단 대사(hero.quote)를 그대로 가져옵니다. */
+  H.summon = function (c, href) {
+    if (!c || RM) { location.href = href; return; }
+    var C = H.chars();
+    var color = getComputedStyle(root).getPropertyValue("--attr-" + c.attr).trim() || "#9fb8e6";
+    var g = C.gById[c.group] || {};
+    var el = doc.createElement("div");
+    el.className = "summon";
+    el.style.setProperty("--c", color);
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", c.name + " 프로필 여는 중");
+    el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="summon-glow"></div><div class="summon-beam"></div><div class="summon-flash"></div>' +
+      '<div class="summon-stage"><div class="summon-card"><span class="summon-grade">' + esc((c.grade || "").charAt(0)) + '</span><img src="' + C.img(c) + '" alt=""></div>' +
+      '<div class="summon-meta"><small>' + esc(c.code) + "</small><b>" + esc(c.name) + "</b><span>" + esc([c.grade, g.name, g.sub].filter(Boolean).join(" · ")) + '</span></div><p class="summon-line" aria-live="polite"></p></div>' +
+      '<div class="summon-hint">클릭하면 프로필로 이동 · ESC 취소</div>';
+    doc.body.appendChild(el);
+    H.lock(true);
+    var timers = [], done = false, quote = null, line = $(".summon-line", el);
+    function T(f, ms) { timers.push(setTimeout(f, ms)); }
+    fetch(BASE + c.page + ".html").then(function (r) { return r.text(); }).then(function (t) {
+      var m = /<script type="application\/json" id="profile-data">([\s\S]*?)<\/script>/.exec(t);
+      if (m) { var d = JSON.parse(m[1]); quote = ((d.hero && d.hero.quote) || "").replace(/^["“'‘\s]+|["”'’\s]+$/g, ""); }
+    }).catch(function () {});
+
+    /* sparks */
+    var cv = $("canvas", el), cx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1), parts = [], raf;
+    function size() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size();
+    var t0 = performance.now();
+    function frame(now) {
+      var t = (now - t0) / 1000, w = innerWidth, h = innerHeight;
+      if (parts.length < 140 && t < 3.5) for (var i = 0; i < 3; i++) parts.push({ x: w / 2 + (Math.random() - 0.5) * w * (t < 1 ? 0.12 : 0.7), y: h + 10, v: 0.6 + Math.random() * 2.2, r: 0.6 + Math.random() * 1.8, a: 0.4 + Math.random() * 0.6, s: Math.random() * 6 });
+      cx.clearRect(0, 0, w, h);
+      parts.forEach(function (p) { p.y -= p.v * (t < 1 ? 3 : 1); p.s += 0.04; p.x += Math.sin(p.s) * 0.4; });
+      parts = parts.filter(function (p) { return p.y > -10; });
+      parts.forEach(function (p) {
+        cx.globalAlpha = p.a; cx.fillStyle = p.r > 1.6 ? "#fff" : color;
+        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+      });
+      cx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+
+    function cleanup() { timers.forEach(clearTimeout); cancelAnimationFrame(raf); doc.removeEventListener("keydown", onKey); }
+    function go() {
+      if (done) return; done = true; cleanup();
+      el.classList.add("out");
+      setTimeout(function () { location.href = href; }, 320);
+    }
+    function cancel() {
+      if (done) return; done = true; cleanup();
+      el.classList.add("out");
+      setTimeout(function () { el.remove(); H.lock(false); }, 400);
+    }
+    function onKey(e) { if (e.key === "Escape") cancel(); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }
+    doc.addEventListener("keydown", onKey);
+    var armed = false; T(function () { armed = true; }, 450);
+    el.addEventListener("click", function () { if (armed) go(); });
+    addEventListener("pageshow", function (e) { if (e.persisted) { el.remove(); H.lock(false); } }, { once: true });
+
+    requestAnimationFrame(function () { el.classList.add("on"); });
+    T(function () { el.classList.add("s1"); }, 140);
+    T(function () { el.classList.add("s2"); }, 1000);
+    T(function () {
+      el.classList.add("s3");
+      var started = performance.now();
+      (function waitQuote() {
+        if (quote === null && performance.now() - started < 900) { T(waitQuote, 60); return; }
+        var q = quote ? "“" + quote + "”" : "";
+        if (!q) { T(go, 1500); return; }
+        var i = 0;
+        line.innerHTML = '<span></span><i class="caret"></i>';
+        var span = line.firstChild;
+        (function type() {
+          span.textContent = q.slice(0, ++i);
+          if (i < q.length) T(type, 38); else T(go, 1700);
+        })();
+      })();
+    }, 1700);
+  };
 
   /* ------------------------------------------------------------ prompt */
   function prompts() {
@@ -498,7 +476,7 @@
     var dlg = $("[data-prompt-dialog]"), items = [], act = 0;
     R.forEach(function (r, i) {
       var b = doc.createElement("button");
-      b.type = "button"; b.className = "strip-item"; b.setAttribute("data-cursor", "PROMPT");
+      b.type = "button"; b.className = "strip-item";
       b.setAttribute("aria-label", r.title + " 프롬프트 보기 (" + (i + 1) + "/" + R.length + ")");
       b.innerHTML = '<img src="' + asset(r.thumbnail) + '" alt="" decoding="async" loading="' + (i < 10 ? "eager" : "lazy") + '"><span class="strip-cap" aria-hidden="true"><b>' + esc(r.title) + "</b><span>" + pad(i + 1) + " / " + pad(R.length) + "</span></span>";
       b.addEventListener("mouseenter", function () { if (FINE) set(i); });
@@ -597,25 +575,26 @@
     },
     tmi: function (s) { return secHead(s.title) + '<ol class="tmi">' + (s.items || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>"; },
     song: function (s) {
-      var wave = ""; for (var i = 0; i < 26; i++) wave += '<span style="--i:' + i + '"></span>';
-      return secHead(s.title) + '<div class="panel song" data-song>' +
-        '<div class="song-cover" style="background-image:url(\'' + esc(asset(s.cover)) + '\')" role="img" aria-label="테마송 커버"></div>' +
-        '<div><div class="song-title">' + esc(s.songTitle) + '</div><div class="song-artist">' + esc(s.artist) + "</div></div>" +
-        '<div class="song-time"><span data-cur>00:00</span><span data-dur>00:00</span></div>' +
+      var wave = ""; for (var i = 0; i < 28; i++) wave += '<span style="--i:' + i + '"></span>';
+      var cov = esc(asset(s.cover));
+      return secHead(s.title) + '<div class="panel song" data-song style="--cover:url(\'' + cov + '\')">' +
+        '<div class="song-cover" style="background-image:url(\'' + cov + '\')" role="img" aria-label="테마송 커버"></div>' +
+        '<div class="song-head"><div><div class="song-title">' + esc(s.songTitle) + '</div><div class="song-artist">' + esc(s.artist) + "</div></div>" +
+        (s.lyrics ? '<button class="song-lyrics-btn" type="button" data-lyrics-open aria-expanded="false">가사</button>' : "") + "</div>" +
         '<input type="range" min="0" max="1000" value="0" aria-label="재생 위치">' +
-        '<div class="song-ctrl"><button class="song-play" type="button" aria-label="재생" data-play>' + ICON.play + '</button><div class="song-wave" aria-hidden="true">' + wave + "</div>" +
-        (s.lyrics ? '<button class="song-lyrics-btn" type="button" data-lyrics-open aria-expanded="false">LYRICS</button>' : "") + "</div>" +
+        '<div class="song-time"><span data-cur>00:00</span><span data-dur>00:00</span></div>' +
+        '<div class="song-ctrl"><button class="song-play" type="button" aria-label="재생" data-play>' + ICON.play + '</button><div class="song-wave" aria-hidden="true">' + wave + "</div></div>" +
         (s.lyrics ? '<div class="lyrics" aria-hidden="true"><div class="lyrics-head"><span class="label">LYRICS</span><button class="icon-btn" type="button" data-lyrics-close aria-label="가사 닫기">' + ICON.close + '</button></div><div class="lyrics-body">' + esc(s.lyrics) + "</div></div>" : "") +
         (s.audio ? '<audio preload="none" src="' + esc(asset(s.audio)) + '"></audio>' : "") + "</div>";
     },
     interview: function (s) {
-      return secHead(s.title) + '<div class="panel interview">' + (s.items || []).map(function (q) {
-        return '<div class="qa"><div class="q"><span class="who">Q.</span><span>' + esc(q.q) + '</span></div><div class="a"><span class="who">' + esc(s.name || "") + "</span><span>" + esc(q.a) + "</span></div></div>";
-      }).join("") + "</div>";
+      return secHead(s.title) + '<div class="interview-wrap"><div class="panel interview" tabindex="0" aria-label="인터뷰 기록">' + (s.items || []).map(function (q) {
+        return '<div class="qa"><div class="q"><span class="who">Q</span><span>' + esc(q.q) + '</span></div><div class="a"><span class="who">' + esc(s.name || "") + "</span><span>" + esc(q.a) + "</span></div></div>";
+      }).join("") + "</div></div>";
     },
     backlog: function (s, i) {
       return secHead(s.title) + '<div class="backlog" data-backlog="' + i + '">' +
-        '<figure class="backlog-visual" data-reveal-img><img class="zoomable" src="' + esc(asset(s.image)) + '" alt="백로그 이미지" decoding="async"></figure>' +
+        '<figure class="backlog-visual"><img class="zoomable" src="' + esc(asset(s.image)) + '" alt="백로그 이미지"></figure>' +
         '<div class="panel backlog-body"><div class="backlog-meta"><span data-b-count></span><span class="state" data-b-state></span></div>' +
         '<div class="backlog-stage" aria-live="polite"></div>' +
         '<div class="backlog-pager"><span class="count" data-b-count2></span><div class="btns"><button class="btn" type="button" data-b-prev>PREV</button><button class="btn" type="button" data-b-next>NEXT</button></div></div></div></div>';
@@ -680,7 +659,6 @@
     function draw(dir) {
       var p = pages[idx] || {};
       stage.innerHTML = '<article class="backlog-page enter' + (dir < 0 ? " back" : "") + '">' +
-        (p.chapter ? '<span class="label">' + esc(p.chapter) + "</span>" : "") +
         (p.title ? "<h3>" + esc(p.title) + "</h3>" : "") +
         (p.code ? '<span class="code">' + esc(p.code) + "</span>" : "") +
         (p.text ? "<p>" + esc(p.text) + "</p>" : "") + "</article>";
@@ -776,7 +754,7 @@
       a.setAttribute("data-full", a.getAttribute("data-full") || a.getAttribute("href") || im.src);
       if (im.complete && im.naturalWidth === 0) miss();
       im.addEventListener("error", miss);
-      a.setAttribute("data-reveal-img", "");
+      im.removeAttribute("loading"); im.loading = "eager";
     });
     $$(".doc_section, .member, .unit_meta, .unit_status").forEach(function (e) { if (!e.hasAttribute("data-reveal")) e.setAttribute("data-reveal", ""); });
   }
@@ -794,7 +772,6 @@
     prompts();
     lightbox();
     reveal();
-    cursor();
     H.isReady = true;
     doc.dispatchEvent(new CustomEvent("halcyon:ready"));
   });

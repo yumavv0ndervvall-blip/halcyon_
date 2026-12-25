@@ -167,7 +167,7 @@
       case "tmi": return { type: type, title: "TMI", items: [""] };
       case "song": return { type: type, title: "THEME SONG", songTitle: "", artist: "", cover: "", audio: "", lyrics: "" };
       case "interview": return { type: type, title: "INTERVIEW LOG", name: "", items: [{ q: "", a: "" }] };
-      case "backlog": return { type: type, title: "BACKLOG", image: "", pages: [{ chapter: "Page 01", title: "", code: "", text: "" }], secret: null };
+      case "backlog": return { type: type, title: "BACKLOG", image: "", pages: [{ title: "", code: "", text: "" }], secret: null };
     }
   }
   function template() {
@@ -180,7 +180,7 @@
     return d;
   }
   function blankSecret(effect) {
-    return { effect: effect, trigger: "last-next", clicks: 3, buttonLabel: "기록 해제 요청", image: "", pages: [{ chapter: "UNSEALED", title: "", code: "", text: "" }], banner: { title: "", sub: "" }, stateLabel: "UNSEALED", recordLabel: "PRIVATE RECORD", swaps: [], messages: [], fragments: [] };
+    return { effect: effect, trigger: "last-next", clicks: 3, buttonLabel: "기록 해제 요청", image: "", pages: [{ title: "", code: "", text: "" }], banner: { title: "", sub: "" }, stateLabel: "UNSEALED", recordLabel: "PRIVATE RECORD", swaps: [], messages: [], fragments: [] };
   }
 
   /* ------------------------------------------------ state + path utils */
@@ -232,7 +232,7 @@
       return '<label><input type="radio" name="fx' + i + '" value="' + e[0] + '" data-fx="' + i + '"' + (e[0] === eff ? " checked" : "") + ">" + e[1] + "<small>" + e[2] + "</small></label>";
     }).join("") + "</div>";
     if (!sec) {
-      h += listEditor(P + ".pages", "페이지", [["chapter", "챕터 표기"], ["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { chapter: "", title: "", code: "", text: "" });
+      h += listEditor(P + ".pages", "페이지", [["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { title: "", code: "", text: "" });
       return h;
     }
     var trig = TRIGGERS.filter(function (t) { return t[0] === sec.trigger; })[0] || TRIGGERS[0];
@@ -243,12 +243,12 @@
     h += '<button class="tbtn accent" type="button" data-act="fxpreview" data-sec="' + i + '" style="justify-self:start">▶ 미리보기에서 연출 실행</button></div>';
 
     h += '<div class="phase before"><div class="ph"><i>1</i>해제 전 — 처음 보이는 내용</div>' +
-      listEditor(P + ".pages", "봉인 상태 페이지", [["chapter", "챕터 표기"], ["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { chapter: "", title: "", code: "", text: "" }) +
+      listEditor(P + ".pages", "봉인 상태 페이지", [["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { title: "", code: "", text: "" }) +
       (sec.trigger === "last-next" ? '<p class="hint">마지막 페이지에서 <b>NEXT</b>를 누르면 연출이 시작됩니다. 마지막 페이지에 “다음을 요청하면 보안 검증이 실행됩니다” 같은 안내를 넣어 두면 자연스러워요.</p>' : "") + "</div>";
 
     h += '<div class="phase after"><div class="ph"><i>2</i>해제 후 — 연출이 끝나면 바뀌는 내용</div>' +
       input(P + ".secret.image", "바뀔 이미지 (비우면 그대로)", "", "images/backlog/이름_backlog_secret.png") +
-      listEditor(P + ".secret.pages", "해제 후 페이지", [["chapter", "챕터 표기"], ["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { chapter: "", title: "", code: "", text: "" }) +
+      listEditor(P + ".secret.pages", "해제 후 페이지", [["title", "제목"], ["code", "보조 문구 (선택)"], ["text", "본문", "area"]], "", { title: "", code: "", text: "" }) +
       '<div class="grid2">' + input(P + ".secret.banner.title", "연출 끝 큰 문구", "", { glitch: "ACCESS GRANTED", blizzard: "WHITEOUT CLEARED", polaris: "POLARIS ALIGNED" }[eff]) + input(P + ".secret.banner.sub", "작은 문구", "", { glitch: "PRIVATE RECORD UNSEALED", blizzard: "FROZEN RECORD THAWED", polaris: "HIDDEN RECORD REVEALED" }[eff]) + "</div>" +
       '<div class="grid2">' + input(P + ".secret.recordLabel", "백로그 상단 표기") + input(P + ".secret.stateLabel", "해제 후 상태 표기") + "</div>" +
       listEditor(P + ".secret.swaps", "정보표 값 바꾸기 (예: AGE → ???세)", [["key", "항목 이름 (정보표와 동일)"], ["value", "바뀔 값"]], "kv", { key: "", value: "", redact: true }) +
@@ -448,7 +448,7 @@
         d.sections.push({ type: "skills", title: title, items: $$(".skill_card", s).map(function (c) { return { no: T($(".skill_number", c)), name: T($(".skill_name", c)), text: T($(".skill_text", c)) }; }), rampage: ramp });
       } else if ($(".tmi_list", s)) d.sections.push({ type: "tmi", title: title, items: $$(".tmi_list li", s).map(T) });
       else if ($(".two_col", s)) d.sections.push({ type: "notes", title: title, items: $$(".note_box", s).map(function (n) { return { k: T($(".note_title", n)), v: T($(".note_text", n)) }; }) });
-      else if ($(".backlog_novel", s)) { var im = $(".backlog_novel_img", s); d.sections.push({ type: "backlog", title: title, image: im ? im.getAttribute("src").replace("/halcyon/", "") : "", pages: $$(".backlog_page", s).map(function (p) { return { chapter: T($(".backlog_chapter", p)), title: T($(".backlog_novel_title", p)), code: "", text: T($(".backlog_prose", p)) }; }), secret: null }); }
+      else if ($(".backlog_novel", s)) { var im = $(".backlog_novel_img", s); d.sections.push({ type: "backlog", title: title, image: im ? im.getAttribute("src").replace("/halcyon/", "") : "", pages: $$(".backlog_page", s).map(function (p) { return { title: T($(".backlog_novel_title", p)), code: "", text: T($(".backlog_prose", p)) }; }), secret: null }); }
       else if ($(".info_table", s)) d.sections.push({ type: "rows", title: title, rows: rows(s) });
       else if (s.classList.contains("kain-mid-record")) {
         var card = $(".kain-image-song-card", s), hs = $$(".kain-section-title", s), cv = card && /url\('([^']+)'\)/.exec(($(".kain-song-cover", card) || {}).getAttribute && $(".kain-song-cover", card).getAttribute("style") || ""), au = card && $("audio", card);
