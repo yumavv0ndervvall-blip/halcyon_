@@ -581,26 +581,34 @@
     },
     tmi: function (s) { return secHead(s.title) + '<ol class="tmi">' + (s.items || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>"; },
     song: function (s) {
-      var eq = ""; for (var i = 0; i < 16; i++) eq += '<i style="--i:' + i + '"></i>';
+      /* sharp, jagged waveform line (deterministic) */
+      var seed = 11, pts = [], x = 0, W = 300, H = 40, mid = H / 2;
+      function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+      pts.push("0," + mid);
+      while (x < W) {
+        var burst = rnd() > 0.38, n = burst ? 4 + Math.floor(rnd() * 7) : 2 + Math.floor(rnd() * 3);
+        for (var k = 0; k < n && x < W; k++) {
+          x += burst ? 1.6 + rnd() * 2.6 : 2.5 + rnd() * 3;
+          var amp = burst ? (0.35 + rnd() * 0.65) * (mid - 1) : rnd() * 2.2;
+          pts.push(Math.min(W, x).toFixed(1) + "," + (mid + (k % 2 ? amp : -amp) * (rnd() > 0.15 ? 1 : 0.4)).toFixed(1));
+        }
+      }
+      pts.push(W + "," + mid);
+      var line = '<polyline points="' + pts.join(" ") + '"/>';
       var cov = esc(asset(s.cover));
-      var title = esc(s.songTitle || "");
-      return secHead(s.title) + '<div class="panel song mp3" data-song style="--cover:url(\'' + cov + '\')">' +
-        '<div class="mp3-screen">' +
-          '<div class="mp3-status"><span class="mp3-state" data-state>■ STOP</span><span>01 / 01</span><span class="mp3-batt" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
-          '<div class="mp3-now"><div class="mp3-art" style="background-image:url(\'' + cov + '\')" role="img" aria-label="테마송 커버"></div>' +
-            '<div class="mp3-meta"><div class="mp3-title"><span data-marquee>' + title + '</span></div><div class="mp3-artist">' + esc(s.artist) + '</div>' +
-            '<div class="mp3-eq" aria-hidden="true">' + eq + '</div></div></div>' +
-          '<input type="range" min="0" max="1000" value="0" aria-label="재생 위치">' +
-          '<div class="song-time"><span data-cur>00:00</span><span data-dur>00:00</span></div>' +
-          (s.lyrics ? '<div class="lyrics" aria-hidden="true"><div class="lyrics-head"><span class="label">LYRICS</span><button class="icon-btn" type="button" data-lyrics-close aria-label="가사 닫기">' + ICON.close + '</button></div><div class="lyrics-body">' + esc(s.lyrics) + "</div></div>" : "") +
-        '</div>' +
-        '<div class="mp3-wheel">' +
-          (s.lyrics ? '<button class="mp3-key top" type="button" data-lyrics-open aria-expanded="false">가사</button>' : '<span class="mp3-key top" aria-hidden="true">MENU</span>') +
-          '<button class="mp3-key left" type="button" data-seek="-10" aria-label="10초 뒤로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="3.5" width="1.6" height="9"/><path d="M13 3.5v9L5.5 8z"/></svg></button>' +
-          '<button class="mp3-key right" type="button" data-seek="10" aria-label="10초 앞으로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="11.9" y="3.5" width="1.6" height="9"/><path d="M3 3.5v9L10.5 8z"/></svg></button>' +
-          '<button class="mp3-key bottom" type="button" data-seek="0" aria-label="처음부터"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3"/><path d="M3.2 2.6v2.6h2.6"/></svg></button>' +
+      return secHead(s.title) + '<div class="panel song np" data-song>' +
+        '<div class="np-art" style="background-image:url(\'' + cov + '\')" role="img" aria-label="테마송 커버"></div>' +
+        '<div class="np-meta"><div class="np-title">' + esc(s.songTitle || "") + '</div><div class="np-artist">' + esc(s.artist || "") + '</div>' +
+          (s.lyrics ? '<button class="np-lyrics" type="button" data-lyrics-open aria-expanded="false">Lyrics</button>' : "") + '</div>' +
+        '<div class="np-wave"><svg class="np-line" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><g class="rest">' + line + '</g><g class="done">' + line + '</g></svg>' +
+          '<input type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div>' +
+        '<div class="song-time"><span data-cur>00:00</span><span data-dur>00:00</span></div>' +
+        '<div class="np-ctrl">' +
+          '<button class="np-skip" type="button" data-seek="-10" aria-label="10초 뒤로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="3" width="1.5" height="10"/><path d="M13.2 3.2v9.6L5.4 8z"/></svg></button>' +
           '<button class="song-play" type="button" aria-label="재생" data-play>' + ICON.play + '</button>' +
+          '<button class="np-skip" type="button" data-seek="10" aria-label="10초 앞으로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="12" y="3" width="1.5" height="10"/><path d="M2.8 3.2v9.6L10.6 8z"/></svg></button>' +
         '</div>' +
+        (s.lyrics ? '<div class="lyrics" aria-hidden="true"><div class="lyrics-head"><span class="label">Lyrics</span><button class="icon-btn" type="button" data-lyrics-close aria-label="가사 닫기">' + ICON.close + '</button></div><div class="lyrics-body">' + esc(s.lyrics) + "</div></div>" : "") +
         (s.audio ? '<audio preload="none" src="' + esc(asset(s.audio)) + '"></audio>' : "") + "</div>";
     },
     interview: function (s) {
@@ -736,13 +744,12 @@
     var cur = $("[data-cur]", card), dur = $("[data-dur]", card), ly = $(".lyrics", card), lo = $("[data-lyrics-open]", card), lc = $("[data-lyrics-close]", card);
     var fake = false;
     function fmt(t) { return isFinite(t) ? pad(Math.floor(t / 60)) + ":" + pad(Math.floor(t % 60)) : "00:00"; }
-    var stateEl = $("[data-state]", card);
+    var stateEl = $("[data-state]", card), done = $(".np-line .done", card);
+    function paint(r) { if (done) done.style.clipPath = "inset(0 " + (100 - r * 100).toFixed(2) + "% 0 0)"; }
     function setBtn(on) {
       play.innerHTML = on ? ICON.pause : ICON.play; play.setAttribute("aria-label", on ? "일시정지" : "재생"); card.classList.toggle("is-playing", on);
       if (stateEl) stateEl.textContent = on ? "▶ PLAY" : (audio && audio.currentTime > 0 ? "❚❚ PAUSE" : "■ STOP");
     }
-    var mq = $("[data-marquee]", card);
-    if (mq && mq.parentNode.clientWidth && mq.scrollWidth > mq.parentNode.clientWidth) { mq.parentNode.classList.add("is-long"); mq.setAttribute("data-text", mq.textContent); }
     $$("[data-seek]", card).forEach(function (b) {
       b.addEventListener("click", function () {
         if (!audio || !audio.duration) return;
@@ -755,6 +762,7 @@
       var d = audio.duration || 0, c = audio.currentTime || 0, r = d ? c / d : 0;
       cur.textContent = fmt(c); dur.textContent = fmt(d);
       range.value = r * 1000; range.style.setProperty("--p", (r * 100).toFixed(2) + "%");
+      paint(r);
     }
     play.addEventListener("click", function () {
       if (fake) { fake = false; setBtn(false); return; }
