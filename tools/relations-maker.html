@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RELATIONS MAKER | HALCYON</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../assets/css/halcyon.css?v=4">
+  <style>
+    body { background: #080b11; overflow: hidden; }
+    .mk { height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    .mk-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); background: #0b0f17; flex-wrap: wrap; }
+    .mk-top h1 { font-size: 13px; font-weight: 850; letter-spacing: .22em; margin-right: 10px; }
+    .mk-top h1 small { margin-left: 8px; font-size: 10px; letter-spacing: .14em; color: var(--text-3); font-weight: 700; }
+    .sp { flex: 1; }
+    .mk-status { font-size: 11px; color: var(--text-3); }
+    .mk-body { display: grid; grid-template-columns: minmax(460px, 600px) minmax(0, 1fr); min-height: 0; }
+    .mk-edit { overflow-y: auto; border-right: 1px solid var(--line-2); scrollbar-width: thin; scrollbar-color: var(--line-3) transparent; }
+    .mk-prev { overflow-y: auto; padding: 20px 24px 80px; background: var(--bg-2); }
+    .tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 0; background: #0b0f17; border-bottom: 1px solid var(--line-2); }
+    .tabs button { flex: 1; padding: 12px 6px; font-size: 11.5px; font-weight: 750; letter-spacing: .06em; color: var(--text-3); border-bottom: 2px solid transparent; }
+    .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+    .tabs button span { margin-left: 4px; font-size: 10px; opacity: .6; }
+    .pane { padding: 14px 14px 80px; display: grid; gap: 8px; align-content: start; }
+    .pane[hidden] { display: none; }
+    select, input[type="text"], textarea { width: 100%; padding: 7px 9px; background: rgba(255,255,255,.035); border: 1px solid var(--line-2); color: var(--text); font-size: 13px; line-height: 1.6; border-radius: 0; }
+    textarea { min-height: 60px; resize: vertical; }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    option { background: #0b0f17; }
+    ::placeholder { color: rgba(233,237,242,.22); }
+    input[type="color"] { width: 34px; height: 32px; padding: 0; border: 1px solid var(--line-2); background: none; }
+    .hint { font-size: 11.5px; line-height: 1.7; color: var(--text-3); }
+    .hint b { color: var(--text-2); }
+    .tbtn { height: 30px; padding: 0 11px; border: 1px solid var(--line-2); font-size: 11px; font-weight: 750; letter-spacing: .08em; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .tbtn:hover { border-color: var(--text); color: var(--text); }
+    .tbtn.solid { background: var(--text); color: var(--bg-3); border-color: var(--text); }
+    .ibtn { width: 26px; height: 26px; display: inline-grid; place-items: center; color: var(--text-3); font-size: 13px; border: 1px solid transparent; }
+    .ibtn:hover { color: var(--text); border-color: var(--line-2); }
+    .ibtn.del:hover { color: #ff9a9a; }
+    .item { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-2); background: rgba(255,255,255,.02); }
+    .item-top { display: flex; align-items: center; gap: 6px; }
+    .item-top .sp { flex: 1; }
+    .linkrow { display: grid; grid-template-columns: minmax(0,1fr) 78px minmax(0,1fr); gap: 6px; align-items: center; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .g3 { display: grid; grid-template-columns: 1fr 110px auto; gap: 6px; align-items: center; }
+    .lab { font-size: 10.5px; font-weight: 750; letter-spacing: .1em; color: var(--text-3); }
+    .who { display: flex; align-items: center; gap: 10px; }
+    .who img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; }
+    .pick { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pick label { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border: 1px solid var(--line); font-size: 11.5px; cursor: pointer; }
+    .pick label img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; }
+    .pick input { display: none; }
+    .pick label:has(input:checked) { border-color: var(--accent); background: rgba(159,184,230,.1); color: var(--text); }
+    .charlist { display: flex; flex-wrap: wrap; gap: 4px; }
+    .charlist button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border: 1px solid var(--line); font-size: 12px; }
+    .charlist button img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; }
+    .charlist button[aria-pressed="true"] { border-color: var(--accent); background: rgba(159,184,230,.1); }
+    .charlist button .n { font-size: 10px; color: var(--accent); }
+    .mk-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 160%); background: var(--text); color: var(--bg-3); padding: 10px 14px; font-size: 13px; font-weight: 650; transition: transform .4s var(--ease); z-index: 99; }
+    .mk-toast.on { transform: translate(-50%, 0); }
+    .warn { color: #e9a37a; }
+  </style>
+</head>
+<body data-no-chrome>
+<div class="mk">
+  <div class="mk-top">
+    <h1>RELATIONS MAKER<small>HALCYON · 개인용</small></h1>
+    <button class="tbtn" type="button" id="btnReset">사이트 데이터로 되돌리기</button>
+    <label class="tbtn" style="cursor:pointer">relations.js 열기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
+    <span class="sp"></span>
+    <span class="mk-status" id="status"></span>
+    <button class="tbtn solid" type="button" id="btnExport">relations.js 내보내기</button>
+  </div>
+  <div class="mk-body">
+    <div class="mk-edit">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="links" aria-selected="true">관계선<span data-c="links"></span></button>
+        <button role="tab" data-tab="thoughts" aria-selected="false">인물 시점<span data-c="thoughts"></span></button>
+        <button role="tab" data-tab="bundles" aria-selected="false">묶음 소개<span data-c="bundles"></span></button>
+        <button role="tab" data-tab="groups" aria-selected="false">그룹<span data-c="groups"></span></button>
+        <button role="tab" data-tab="types" aria-selected="false">관계 유형<span data-c="types"></span></button>
+      </div>
+      <div class="pane" data-pane="links"></div>
+      <div class="pane" data-pane="thoughts" hidden></div>
+      <div class="pane" data-pane="bundles" hidden></div>
+      <div class="pane" data-pane="groups" hidden></div>
+      <div class="pane" data-pane="types" hidden></div>
+    </div>
+    <div class="mk-prev"><span class="label">LIVE PREVIEW</span><div id="prev" style="margin-top:10px"></div></div>
+  </div>
+</div>
+<div class="mk-toast" id="toast"></div>
+
+<script src="../data/characters.js"></script>
+<script src="../data/relations.js"></script>
+<script src="../assets/js/halcyon.js"></script>
+<script src="../assets/js/relations.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  var KEY = "hc-relations-maker-draft";
+  var H, C, D, tab = "links", thoughtOf = "", inst = null;
+  function esc(s) { return H.esc(s); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function opts(sel, blankLabel) {
+    return (blankLabel ? '<option value="">' + blankLabel + "</option>" : "") + C.list.map(function (c) { return '<option value="' + c.id + '"' + (c.id === sel ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("");
+  }
+  function face(id) { var c = C.byId[id]; return c ? C.img(c) : ""; }
+  function picker(path, arr) {
+    return '<div class="pick">' + C.list.map(function (c) {
+      return '<label><input type="checkbox" data-pick="' + path + '" value="' + c.id + '"' + (arr.indexOf(c.id) > -1 ? " checked" : "") + '><img src="' + face(c.id) + '" alt="">' + esc(c.name) + "</label>";
+    }).join("") + "</div>";
+  }
+  function ctl(list, i, updown) {
+    return (updown ? '<button class="ibtn" type="button" data-act="up" data-list="' + list + '" data-i="' + i + '" aria-label="위로">↑</button><button class="ibtn" type="button" data-act="down" data-list="' + list + '" data-i="' + i + '" aria-label="아래로">↓</button>' : "") +
+      '<button class="ibtn del" type="button" data-act="rm" data-list="' + list + '" data-i="' + i + '" aria-label="삭제">×</button>';
+  }
+  function getP(p) { return p.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, D); }
+  function setP(p, v) { var ks = p.split("."), l = ks.pop(), o = ks.reduce(function (o, k) { return o[k]; }, D); o[l] = v; }
+
+  function renderPane() {
+    var h = "";
+    if (tab === "links") {
+      h += '<p class="hint">두 인물을 선으로 잇습니다. <b>↔</b> 양방향, <b>→</b> 한쪽 방향, <b>—</b> 화살표 없음. 라벨은 선 위에 마우스를 올렸을 때 보입니다.</p>';
+      D.links.forEach(function (l, i) {
+        var P = "links." + i;
+        h += '<div class="item"><div class="linkrow"><select data-path="' + P + '.from">' + opts(l.from, "인물 선택") + '</select><select data-path="' + P + '.dir"><option value="both"' + (l.dir === "both" ? " selected" : "") + '>↔</option><option value="forward"' + (l.dir === "forward" ? " selected" : "") + '>→</option><option value="none"' + (l.dir === "none" ? " selected" : "") + '>—</option></select><select data-path="' + P + '.to">' + opts(l.to, "인물 선택") + "</select></div>" +
+          '<div class="g3"><input type="text" data-path="' + P + '.label" value="' + esc(l.label || "") + '" placeholder="관계 설명 (예: 남매)"><select data-path="' + P + '.type">' + D.types.map(function (t) { return '<option value="' + t.id + '"' + (t.id === l.type ? " selected" : "") + ">" + esc(t.label) + "</option>"; }).join("") + "</select>" + ctl("links", i) + "</div>" +
+          (l.from && l.to && l.from === l.to ? '<p class="hint warn">같은 인물끼리는 이을 수 없어요.</p>' : "") + "</div>";
+      });
+      h += '<button class="tbtn" type="button" data-act="add" data-list="links">+ 관계선 추가</button>';
+    }
+    if (tab === "thoughts") {
+      h += '<p class="hint">관계도에서 인물을 누르면 보이는 <b>“이 인물이 상대를 어떻게 생각하는지”</b>입니다. 먼저 인물을 고르세요.</p><div class="charlist">' + C.list.map(function (c) {
+        var n = (D.thoughts[c.id] || []).length;
+        return '<button type="button" data-thought="' + c.id + '" aria-pressed="' + (c.id === thoughtOf) + '"><img src="' + face(c.id) + '" alt="">' + esc(c.name) + (n ? ' <span class="n">' + n + "</span>" : "") + "</button>";
+      }).join("") + "</div>";
+      if (thoughtOf) {
+        var arr = D.thoughts[thoughtOf] || (D.thoughts[thoughtOf] = []);
+        h += '<div class="who" style="margin-top:10px"><img src="' + face(thoughtOf) + '" alt=""><b>' + esc(C.byId[thoughtOf].name) + "</b><span class=\"hint\">의 시선</span></div>";
+        arr.forEach(function (t, i) {
+          var P = "thoughts." + thoughtOf + "." + i;
+          h += '<div class="item"><div class="item-top"><span class="lab">대상</span><select data-path="' + P + '.to" style="max-width:200px">' + opts(t.to, "인물 선택") + '</select><span class="sp"></span>' + ctl("thoughts." + thoughtOf, i, true) + '</div><textarea data-path="' + P + '.text" placeholder="예: 소중한 여동생. 목숨을 바칠 수 있다.">' + esc(t.text || "") + "</textarea></div>";
+        });
+        h += '<button class="tbtn" type="button" data-act="add" data-list="thoughts.' + thoughtOf + '">+ 대상 추가</button>';
+      }
+    }
+    if (tab === "bundles") {
+      h += '<p class="hint">여러 인물을 묶어서 소개하는 칸입니다. 예: <b>카인·쇼트·케언 — 주식 공유하는 사이</b></p>';
+      D.bundles.forEach(function (b, i) {
+        var P = "bundles." + i;
+        h += '<div class="item"><div class="item-top"><input type="text" data-path="' + P + '.title" value="' + esc(b.title || "") + '" placeholder="제목 (예: 마작하는 사이)"><span class="sp"></span>' + ctl("bundles", i, true) + "</div>" +
+          picker(P + ".members", b.members || []) + '<textarea data-path="' + P + '.text" placeholder="자세한 설명 (선택)">' + esc(b.text || "") + "</textarea></div>";
+      });
+      h += '<button class="tbtn" type="button" data-act="add" data-list="bundles">+ 묶음 추가</button>';
+    }
+    if (tab === "groups") {
+      h += '<p class="hint">관계도에 표시할 그룹입니다. 한 인물은 한 그룹에만 표시됩니다 (먼저 나온 그룹 우선).</p>';
+      D.groups.forEach(function (g, i) {
+        var P = "groups." + i;
+        h += '<div class="item"><div class="item-top"><input type="color" data-path="' + P + '.color" value="' + esc(g.color || "#9fb8e6") + '" aria-label="그룹 색"><input type="text" data-path="' + P + '.name" value="' + esc(g.name || "") + '" placeholder="그룹 이름"><span class="sp"></span>' + ctl("groups", i, true) + "</div>" +
+          '<input type="text" data-path="' + P + '.note" value="' + esc(g.note || "") + '" placeholder="그룹 설명 (선택)">' + picker(P + ".members", g.members || []) + "</div>";
+      });
+      h += '<button class="tbtn" type="button" data-act="add" data-list="groups">+ 그룹 추가</button>';
+      var placed = {}; D.groups.forEach(function (g) { (g.members || []).forEach(function (m) { placed[m] = 1; }); });
+      var miss = C.list.filter(function (c) { return !placed[c.id]; });
+      if (miss.length) h += '<p class="hint warn">그룹에 없는 인물: ' + miss.map(function (c) { return esc(c.name); }).join(", ") + " — 관계도에 표시되지 않아요.</p>";
+    }
+    if (tab === "types") {
+      h += '<p class="hint">관계선의 색과 모양입니다. 관계선에서 이 유형을 고를 수 있어요.</p>';
+      D.types.forEach(function (t, i) {
+        var P = "types." + i;
+        h += '<div class="item"><div class="item-top"><input type="color" data-path="' + P + '.color" value="' + esc(t.color) + '" aria-label="색"><input type="text" data-path="' + P + '.label" value="' + esc(t.label) + '" placeholder="이름 (예: 가족)"><select data-path="' + P + '.line" style="max-width:110px"><option value="solid"' + (t.line === "solid" ? " selected" : "") + '>실선</option><option value="dashed"' + (t.line === "dashed" ? " selected" : "") + '>점선</option><option value="dotted"' + (t.line === "dotted" ? " selected" : "") + ">점</option></select>" + ctl("types", i) + "</div></div>";
+      });
+      h += '<button class="tbtn" type="button" data-act="add" data-list="types">+ 유형 추가</button>';
+    }
+    $('[data-pane="' + tab + '"]').innerHTML = h;
+    counts();
+  }
+  function counts() {
+    var n = { links: D.links.length, thoughts: Object.keys(D.thoughts).reduce(function (a, k) { return a + (D.thoughts[k] || []).length; }, 0), bundles: D.bundles.length, groups: D.groups.length, types: D.types.length };
+    $$("[data-c]").forEach(function (s) { s.textContent = n[s.dataset.c]; });
+  }
+
+  var tp, ts;
+  function changed(structural) {
+    if (structural) renderPane(); else counts();
+    clearTimeout(tp); tp = setTimeout(preview, 250);
+    clearTimeout(ts); ts = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(D)); $("#status").textContent = "자동 저장됨 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); } catch (e) {} }, 400);
+  }
+  function preview() { if (inst) inst.destroy(); inst = window.HALCYON_REL.mount($("#prev"), clone(D), { noAnimate: true }); }
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.dataset.path) { setP(t.dataset.path, t.value); changed(false); }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.dataset.pick) {
+      var arr = getP(t.dataset.pick) || []; setP(t.dataset.pick, arr);
+      if (t.checked) { if (arr.indexOf(t.value) < 0) arr.push(t.value); } else arr.splice(arr.indexOf(t.value), 1);
+      changed(false);
+    } else if (t.dataset.path && t.tagName === "SELECT" && /links\.\d+\.(from|to)/.test(t.dataset.path)) changed(true);
+  });
+  document.addEventListener("click", function (e) {
+    var tb = e.target.closest("[data-tab]");
+    if (tb) { tab = tb.dataset.tab; $$("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b === tb)); }); $$("[data-pane]").forEach(function (p) { p.hidden = p.dataset.pane !== tab; }); renderPane(); return; }
+    var th = e.target.closest("[data-thought]");
+    if (th) { thoughtOf = th.dataset.thought; renderPane(); return; }
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var L = getP(b.dataset.list), i = +b.dataset.i;
+    if (!L) { setP(b.dataset.list, []); L = getP(b.dataset.list); }
+    var list = b.dataset.list;
+    if (b.dataset.act === "add") {
+      if (list === "links") L.push({ from: "", to: "", type: (D.types[0] || {}).id || "bond", label: "", dir: "both" });
+      else if (list === "bundles") L.push({ members: [], title: "", text: "" });
+      else if (list === "groups") L.push({ id: "g" + Date.now().toString(36), name: "", note: "", color: "#9fb8e6", members: [] });
+      else if (list === "types") L.push({ id: "t" + Date.now().toString(36), label: "", color: "#9fb8e6", line: "solid" });
+      else L.push({ to: "", text: "" });
+    }
+    if (b.dataset.act === "rm") { if (list === "types" && D.links.some(function (l) { return l.type === L[i].id; }) && !confirm("이 유형을 쓰는 관계선이 있어요. 삭제할까요?")) return; L.splice(i, 1); }
+    if (b.dataset.act === "up" && i > 0) L.splice(i - 1, 0, L.splice(i, 1)[0]);
+    if (b.dataset.act === "down" && i < L.length - 1) L.splice(i + 1, 0, L.splice(i, 1)[0]);
+    changed(true);
+  });
+
+  function cleanData() {
+    var d = clone(D);
+    d.links = d.links.filter(function (l) { return l.from && l.to && l.from !== l.to; });
+    Object.keys(d.thoughts).forEach(function (k) { d.thoughts[k] = d.thoughts[k].filter(function (t) { return t.to && t.text; }); if (!d.thoughts[k].length) delete d.thoughts[k]; });
+    d.bundles = d.bundles.filter(function (b) { return b.members && b.members.length; });
+    return d;
+  }
+  function fileText(d) {
+    var head = "/* =========================================================================\n   HALCYON · 인물 관계도 데이터\n   tools/relations-maker.html 에서 만든 파일입니다. data/relations.js 에 덮어쓰세요.\n   ========================================================================= */\n\n";
+    return head + "window.HALCYON_RELATIONS = " + JSON.stringify(d, null, 2) + ";\n";
+  }
+  $("#btnExport").addEventListener("click", function () {
+    var blob = new Blob([fileText(cleanData())], { type: "text/javascript;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "relations.js";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("relations.js 를 저장했어요. 저장소의 data 폴더에 덮어쓰면 됩니다.");
+  });
+  $("#btnReset").addEventListener("click", function () { if (confirm("사이트에 올라가 있는 data/relations.js 내용으로 되돌릴까요?")) { load(clone(window.HALCYON_RELATIONS || {})); toast("사이트 데이터로 되돌렸어요"); } });
+  $("#fileIn").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try { var t = rd.result, j = t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1); load(JSON.parse(j)); toast(f.name + " 을 열었어요"); }
+      catch (e) { toast("열 수 없는 파일이에요"); }
+    };
+    rd.readAsText(f, "utf-8"); this.value = "";
+  });
+  var tt;
+  function toast(m) { var t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+  function load(d) {
+    D = Object.assign({ types: [], groups: [], links: [], thoughts: {}, bundles: [] }, d);
+    renderPane(); preview(); changed(false);
+  }
+
+  function start() {
+    H = window.HALCYON; C = H.chars();
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    load(saved && saved.groups ? saved : clone(window.HALCYON_RELATIONS || {}));
+    if (saved) $("#status").textContent = "이전 작업 내용을 불러왔어요";
+  }
+  if (window.HALCYON && window.HALCYON.isReady) start(); else document.addEventListener("halcyon:ready", start);
+})();
+</script>
+</body>
+</html>
