@@ -53,11 +53,14 @@
     return BASE + p.replace(/^\.\//, "");
   }
   function pageName() {
-    var last = location.pathname.split("/").filter(Boolean).pop() || "index";
-    if (location.pathname.slice(-1) === "/") last = "index";
-    last = last.replace(/\.html$/, "");
-    return last === "halcyon" ? "index" : last;
+    /* 사이트 기준 경로: "" → index, "roster/" · "roster/kain" → roster, "alpha" → alpha */
+    var rel = location.href.split(/[?#]/)[0].indexOf(BASE) === 0 ? location.href.split(/[?#]/)[0].slice(BASE.length) : location.pathname;
+    rel = rel.replace(/\.html$/, "").replace(/\/index$/, "/").replace(/\/$/, "");
+    var parts = rel.split("/").filter(Boolean);
+    if (parts[0] === "roster") return "roster";   /* 로스터와 프로필 페이지는 메뉴에서 Roster 로 표시 */
+    return parts.pop() || "index";
   }
+
   function ready(fn) { if (doc.readyState !== "loading") fn(); else doc.addEventListener("DOMContentLoaded", fn); }
   function sGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function sSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }

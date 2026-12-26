@@ -6,9 +6,11 @@ CherryMango님의 ARCH 세계관 기반 비공식 2차 창작 페르소나 아�
 ## 폴더 구조
 
 ```
-index.html  roster.html  relations.html  prompt.html     ← 메뉴 페이지
+index.html  relations.html  prompt.html                  ← 메뉴 페이지
 alpha.html  rearguard.html  sfs.html                     ← 유닛 설정
-kain.html   lexi.html   (앞으로 만들 프로필들)             ← 캐릭터 프로필 (맨 위 폴더 · 주소가 /kain 처럼 깔끔하게)
+roster/
+  index.html                                             ← 로스터 (주소: /roster)
+  kain.html  lexi.html  (앞으로 만들 프로필들)            ← 캐릭터 프로필 (주소: /roster/kain)
 
 data/
   characters.js   ★ 캐릭터 명부 — 로스터·관계도·메이커가 모두 여기서 읽음
@@ -45,10 +47,10 @@ images/               ← 종류별 폴더
    → 로스터, 관계도, 메이커 인물 목록에 자동으로 나타납니다.
 
 ### 프로필 페이지 만들기 / 고치기
-1. `https://…/halcyon/tools/profile-maker` 접속
+1. `https://…/halcyon_/tools/profile-maker` 접속
 2. 새로 만들기, 또는 상단 **기존 프로필 불러오기**로 이미 올린 페이지를 불러와 수정
-3. **HTML 내보내기** → 받은 `{이름}.html` 을 저장소 맨 위 폴더에 업로드
-4. `data/characters.js` 에서 그 캐릭터의 `page` 에 파일 이름을 적기 (예: `page: "rem"`)
+3. **HTML 내보내기** → 받은 `{이름}.html` 을 저장소의 `roster/` 폴더에 업로드
+4. `data/characters.js` 에서 그 캐릭터의 `page` 에 `roster/파일이름` 을 적기 (예: `page: "roster/rem"`)
    → 로스터 카드가 열람 가능(파란 점)으로 바뀝니다.
 
 - 섹션과 정보표 항목은 드래그하거나 ↑↓로 순서를 바꿀 수 있어요.
@@ -80,4 +82,4 @@ images/               ← 종류별 폴더
 | 테마송 커버 | `images/themesong/{id}_song.png` |
 
 ## 업데이트가 바로 안 보일 때
-GitHub Pages 는 CSS·JS 를 잠시 캐시합니다. 디자인 파일을 바꿨다면 각 HTML 의 `?v=4` 를 `?v=5` 처럼 올리거나, 몇 분 뒤 새로고침하세요.
+GitHub Pages 는 CSS·JS 를 잠시 캐시합니다. 디자인 파일을 바꿨다면 각 HTML 의 `?v=5` 를 `?v=6` 처럼 올리거나, 몇 분 뒤 새로고침하세요.

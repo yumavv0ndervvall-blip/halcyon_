@@ -6,7 +6,7 @@
   <title>PROFILE MAKER | PERSONA ARCHIVE</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../assets/css/halcyon.css?v=4">
+  <link rel="stylesheet" href="../assets/css/halcyon.css?v=5">
   <style>
     /* ===================== MAKER UI ===================== */
     body { background: #080b11; overflow: hidden; }
@@ -142,7 +142,7 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var V = "4";
+  var V = "5";
   var KEY = "hc-profile-maker-draft";
 
   var ATTRS = [["", "없음"], ["fire", "불"], ["water", "물"], ["wind", "바람"], ["lightning", "번개"], ["ice", "얼음"], ["plant", "풀"], ["none", "무속성"]];
@@ -272,7 +272,7 @@
   function render() {
     var h = "";
     h += '<div class="group-title">파일</div><div class="card-ed open"><div class="bd" style="display:grid">' +
-      '<label class="f"><span>파일 이름 <em>예: kain → kain.html 로 저장 · data/characters.js 의 page 와 같게</em></span><input type="text" data-path="slug" value="' + esc(D.slug) + '" placeholder="kain"></label></div></div>';
+      '<label class="f"><span>파일 이름 <em>예: kain → roster/kain.html 로 올리기 · data/characters.js 의 page 는 "roster/kain"</em></span><input type="text" data-path="slug" value="' + esc(D.slug) + '" placeholder="kain"></label></div></div>';
     h += '<div class="group-title">캐치프레이즈 (상단 이미지 영역)</div><div class="card-ed open"><div class="bd" style="display:grid">' +
       input("hero.image", "배경 이미지 경로", "", "images/profile/이름_sg.png") +
       '<div class="grid2">' + input("hero.badge", "우측 상단 배지", "", "S-CLASS ENTITY") + input("hero.label", "이름 위 라벨", "", "THREAT LEVEL : FORTRESS") + "</div>" +
@@ -383,17 +383,17 @@
     var t = (d.hero && d.hero.title) || "PROFILE";
     return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>' + esc(t) + ' | PERSONA ARCHIVE</title>\n  <meta name="theme-color" content="#0a0d14">\n' +
       '  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">\n' +
-      '  <link rel="stylesheet" href="assets/css/halcyon.css?v=' + V + '">\n  <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("hc-summon")){sessionStorage.removeItem("hc-summon");document.documentElement.classList.add("from-summon")}}catch(e){}<\/script>\n</head>\n<body>\n' +
+      '  <link rel="stylesheet" href="../assets/css/halcyon.css?v=' + V + '">\n  <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("hc-summon")){sessionStorage.removeItem("hc-summon");document.documentElement.classList.add("from-summon")}}catch(e){}<\/script>\n</head>\n<body>\n' +
       '  <!-- HALCYON PROFILE · 이 페이지의 내용은 아래 JSON 에 있습니다. tools/profile-maker.html 에서 불러와 수정할 수 있어요. -->\n  <div data-profile></div>\n' +
       '  <script type="application/json" id="profile-data">\n' + json + '\n  <\/script>\n\n' +
-      '  <script src="data/characters.js?v=' + V + '"><\/script>\n  <script src="assets/js/halcyon.js?v=' + V + '"><\/script>\n</body>\n</html>\n';
+      '  <script src="../data/characters.js?v=' + V + '"><\/script>\n  <script src="../assets/js/halcyon.js?v=' + V + '"><\/script>\n</body>\n</html>\n';
   }
 
   /* ------------------------------------------------ preview iframe */
   var frame = $("#preview"), frameReady = false, pending = null;
   function bootFrame() {
     frameReady = false;
-    var html = pageHTML(D).replace("<head>", '<head>\n  <base href="../">').replace("<body>", "<body data-no-chrome>");
+    var html = pageHTML(D).replace("<head>", '<head>\n  <base href="../roster/">').replace("<body>", "<body data-no-chrome>");
     frame.srcdoc = html;
   }
   frame.addEventListener("load", function () {
@@ -479,7 +479,7 @@
     var p = this.value; if (!p) return;
     if (!confirm(p + ".html 을 불러올까요? 지금 작성 중인 내용은 바뀝니다.")) { this.value = ""; return; }
     fetch("../" + p + ".html", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (t) { var d = fromHTML(t); d.slug = d.slug || p; setData(d, p + ".html 을 불러왔어요"); })
+      .then(function (t) { var d = fromHTML(t); d.slug = d.slug || p.split("/").pop(); setData(d, p + ".html 을 불러왔어요"); })
       .catch(function (e) { toast("불러오지 못했어요 (" + e.message + "). 사이트에 올라간 페이지인지 확인해 주세요."); });
     this.value = "";
   });
@@ -500,7 +500,7 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = slug + ".html";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    toast(slug + ".html 을 저장했어요. 저장소 맨 위 폴더에 올리면 됩니다.");
+    toast(slug + ".html 을 저장했어요. 저장소의 roster 폴더에 올리면 됩니다.");
   });
   var modal = $("#jsonModal");
   $("#btnJson").addEventListener("click", function () { $("#jsonArea").value = JSON.stringify(clean(D), null, 2); modal.classList.add("on"); });

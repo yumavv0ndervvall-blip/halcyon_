@@ -4,7 +4,7 @@
    ▸ 로스터, 인물 관계도, 메인 화면, 프로필/관계도 메이커가 모두 여기서 읽습니다.
    ▸ 새 캐릭터 추가:  list 에 한 줄 추가 + images/profile/{id}_pf.png 업로드
    ▸ 프로필 페이지를 올렸다면:  page 에 파일 이름(확장자 제외)을 적으면 열람 가능 상태가 됩니다.
-       예) page: "kain"  →  kain.html 로 연결
+       예) page: "roster/kain"  →  roster/kain.html 로 연결 (프로필 페이지는 roster 폴더에 둡니다)
    ▸ attr:  fire · water · wind · lightning · ice · plant · none
    ========================================================================= */
 
@@ -25,7 +25,7 @@ window.HALCYON_CHARACTERS = {
     { id: "liberty",  name: "리버티",   code: "LIBERTY",  group: "vanguard",        attr: "wind",      grade: "S급 바람",   page: "" },
     { id: "rem",      name: "렘",       code: "REM",      group: "vanguard",        attr: "lightning", grade: "S급 번개",   page: "" },
 
-    { id: "kain",     name: "카인",     code: "KAIN",     group: "rearguard",       attr: "fire",      grade: "S급 불",     page: "kain" },
+    { id: "kain",     name: "카인",     code: "KAIN",     group: "rearguard",       attr: "fire",      grade: "S급 불",     page: "roster/kain" },
     { id: "lily",     name: "릴리",     code: "LILY",     group: "rearguard",       attr: "plant",     grade: "S급 풀",     page: "" },
     { id: "short",    name: "쇼트",     code: "SHORT",    group: "rearguard",       attr: "lightning", grade: "S급 번개",   page: "" },
     { id: "nocturne", name: "녹턴",     code: "NOCTURNE", group: "rearguard",       attr: "wind",      grade: "S급 바람",   page: "" },
@@ -44,7 +44,7 @@ window.HALCYON_CHARACTERS = {
 
     { id: "dove",     name: "도브",     code: "DOVE",     group: "harmony-rst",     attr: "water",     grade: "S급 물",     page: "" },
 
-    { id: "lexi",     name: "Dr. 렉시", code: "DR. LEXI", group: "harmony-core",    attr: "none",      grade: "S급 무속성", page: "lexi" },
+    { id: "lexi",     name: "Dr. 렉시", code: "DR. LEXI", group: "harmony-core",    attr: "none",      grade: "S급 무속성", page: "roster/lexi" },
     { id: "polaris",  name: "폴라리스", code: "POLARIS",  group: "harmony-core",    attr: "none",      grade: "A급 무속성", page: "" }
   ]
 };
