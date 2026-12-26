@@ -21,8 +21,7 @@
   ];
 
   var FOOTER_TEXT = [
-    "<strong>UNOFFICIAL PERSONA ARCHIVE</strong>",
-    "<span>이 사이트는 AI의 도움을 받아 제작되었으며, 사이트 내 모든 이미지는 AI 생성 이미지를 포함합니다.</span>"
+    "<span>© 2027 KABI · AI-ASSISTED CREATION</span>"
   ];
 
   var doc = document;
@@ -385,8 +384,10 @@
   /* ------------------------------------------------------- summon
      로스터에서 프로필을 열 때: 빛줄기 → 코드네임 → 이름 → 대사 타이핑 → 프로필로 이동.
      대사는 그 캐릭터 프로필의 상단 대사(hero.quote)를 그대로 가져옵니다. */
-  H.summon = function (c, href) {
-    if (!c || RM) { location.href = href; return; }
+  /* opts.preview: 메이커 미리보기용 — 프로필을 불러오지 않고 opts.quote / opts.summon 을 쓰며, 끝나면 이동하지 않고 닫힙니다. */
+  H.summon = function (c, href, opts) {
+    opts = opts || {};
+    if (!c || (RM && !opts.preview)) { location.href = href; return; }
     var color = getComputedStyle(root).getPropertyValue("--attr-" + c.attr).trim() || "#9fb8e6";
     var el = doc.createElement("div");
     el.className = "summon";
@@ -403,7 +404,11 @@
     H.lock(true);
     var timers = [], done = false, quote = null, line = $(".summon-line", el);
     function T(f, ms) { timers.push(setTimeout(f, ms)); }
-    fetch(BASE + c.page + ".html").then(function (r) { return r.text(); }).then(function (t) {
+    if (opts.preview) {
+      quote = String(opts.quote || "").replace(/^["“'‘\s]+|["”'’\s]+$/g, "");
+      if (opts.summon) { color = getComputedStyle(root).getPropertyValue("--attr-" + opts.summon).trim() || color; el.style.setProperty("--c", color); }
+      $(".summon-hint", el).textContent = "미리보기 · 클릭하거나 ESC 로 닫기";
+    } else fetch(BASE + c.page + ".html").then(function (r) { return r.text(); }).then(function (t) {
       var m = /<script type="application\/json" id="profile-data">([\s\S]*?)<\/script>/.exec(t);
       if (m) {
         var d = JSON.parse(m[1]);
@@ -435,6 +440,7 @@
 
     function cleanup() { timers.forEach(clearTimeout); cancelAnimationFrame(raf); doc.removeEventListener("keydown", onKey); }
     function go() {
+      if (opts.preview) { cancel(); return; }
       if (done) return; done = true; cleanup();
       el.classList.add("out");
       root.classList.add("summoning");
@@ -585,32 +591,18 @@
     },
     tmi: function (s) { return secHead(s.title) + '<ol class="tmi">' + (s.items || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>"; },
     song: function (s) {
-      /* sharp, jagged waveform line (deterministic) */
-      var seed = 11, pts = [], x = 0, W = 300, H = 40, mid = H / 2;
-      function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-      pts.push("0," + mid);
-      while (x < W) {
-        var burst = rnd() > 0.38, n = burst ? 4 + Math.floor(rnd() * 7) : 2 + Math.floor(rnd() * 3);
-        for (var k = 0; k < n && x < W; k++) {
-          x += burst ? 1.6 + rnd() * 2.6 : 2.5 + rnd() * 3;
-          var amp = burst ? (0.35 + rnd() * 0.65) * (mid - 1) : rnd() * 2.2;
-          pts.push(Math.min(W, x).toFixed(1) + "," + (mid + (k % 2 ? amp : -amp) * (rnd() > 0.15 ? 1 : 0.4)).toFixed(1));
-        }
-      }
-      pts.push(W + "," + mid);
-      var line = '<polyline points="' + pts.join(" ") + '"/>';
       var cov = esc(asset(s.cover));
-      return secHead(s.title) + '<div class="panel song np" data-song>' +
+      return secHead(s.title) + '<div class="panel song np" data-song style="--cover:url(\'' + cov + '\')">' +
         '<div class="np-art" style="background-image:url(\'' + cov + '\')" role="img" aria-label="테마송 커버"></div>' +
-        '<div class="np-meta"><div class="np-title">' + esc(s.songTitle || "") + '</div><div class="np-artist">' + esc(s.artist || "") + '</div>' +
+        '<div class="np-meta"><div class="np-text"><div class="np-title">' + esc(s.songTitle || "") + '</div><div class="np-artist">' + esc(s.artist || "") + '</div></div>' +
           (s.lyrics ? '<button class="np-lyrics" type="button" data-lyrics-open aria-expanded="false">Lyrics</button>' : "") + '</div>' +
-        '<div class="np-wave"><svg class="np-line" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><g class="rest">' + line + '</g><g class="done">' + line + '</g></svg>' +
-          '<input type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div>' +
+        '<canvas class="np-scope" aria-hidden="true"></canvas>' +
+        '<div class="np-track"><input type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div>' +
         '<div class="song-time"><span data-cur>00:00</span><span data-dur>00:00</span></div>' +
         '<div class="np-ctrl">' +
-          '<button class="np-skip" type="button" data-seek="-10" aria-label="10초 뒤로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="3" width="1.5" height="10"/><path d="M13.2 3.2v9.6L5.4 8z"/></svg></button>' +
+          '<button class="np-skip" type="button" data-seek="-10" aria-label="10초 뒤로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="3" width="1.3" height="10" rx=".4"/><path d="M13 3.4v9.2L5.6 8z"/></svg></button>' +
           '<button class="song-play" type="button" aria-label="재생" data-play>' + ICON.play + '</button>' +
-          '<button class="np-skip" type="button" data-seek="10" aria-label="10초 앞으로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="12" y="3" width="1.5" height="10"/><path d="M2.8 3.2v9.6L10.6 8z"/></svg></button>' +
+          '<button class="np-skip" type="button" data-seek="10" aria-label="10초 앞으로"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="12.2" y="3" width="1.3" height="10" rx=".4"/><path d="M3 3.4v9.2L10.4 8z"/></svg></button>' +
         '</div>' +
         (s.lyrics ? '<div class="lyrics" aria-hidden="true"><div class="lyrics-head"><span class="label">Lyrics</span><button class="icon-btn" type="button" data-lyrics-close aria-label="가사 닫기">' + ICON.close + '</button></div><div class="lyrics-body">' + esc(s.lyrics) + "</div></div>" : "") +
         (s.audio ? '<audio preload="none" src="' + esc(asset(s.audio)) + '"></audio>' : "") + "</div>";
@@ -748,11 +740,11 @@
     var cur = $("[data-cur]", card), dur = $("[data-dur]", card), ly = $(".lyrics", card), lo = $("[data-lyrics-open]", card), lc = $("[data-lyrics-close]", card);
     var fake = false;
     function fmt(t) { return isFinite(t) ? pad(Math.floor(t / 60)) + ":" + pad(Math.floor(t % 60)) : "00:00"; }
-    var stateEl = $("[data-state]", card), done = $(".np-line .done", card);
-    function paint(r) { if (done) done.style.clipPath = "inset(0 " + (100 - r * 100).toFixed(2) + "% 0 0)"; }
+    var scope = makeScope($(".np-scope", card), audio);
+    function paint() {}
     function setBtn(on) {
       play.innerHTML = on ? ICON.pause : ICON.play; play.setAttribute("aria-label", on ? "일시정지" : "재생"); card.classList.toggle("is-playing", on);
-      if (stateEl) stateEl.textContent = on ? "▶ PLAY" : (audio && audio.currentTime > 0 ? "❚❚ PAUSE" : "■ STOP");
+      scope.run(on, !!(audio && !audio.paused && !fake));
     }
     $$("[data-seek]", card).forEach(function (b) {
       b.addEventListener("click", function () {
@@ -784,6 +776,57 @@
     if (lo) lo.addEventListener("click", function () { setLy(true); });
     if (lc) lc.addEventListener("click", function () { setLy(false); });
     if (ly) ly.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); setLy(false); } });
+  }
+
+  /* 테마송 파형: 1px 날카로운 선. 재생 중에는 실제 소리(가능하면 Web Audio)에 맞춰 움직이고,
+     멈추면 잔잔한 선으로 돌아갑니다. */
+  function makeScope(cv, audio) {
+    if (!cv) return { run: function () {} };
+    var cx = cv.getContext("2d"), raf = 0, on = false, real = false, an = null, buf = null, t0 = 0, amp = 0;
+    function size() { var r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); }
+    function analyser() {
+      if (an || !audio || !(window.AudioContext || window.webkitAudioContext)) return;
+      try {
+        var ac = new (window.AudioContext || window.webkitAudioContext)();
+        var src = ac.createMediaElementSource(audio);
+        an = ac.createAnalyser(); an.fftSize = 1024; buf = new Uint8Array(an.fftSize);
+        src.connect(an); an.connect(ac.destination);
+        if (ac.state === "suspended") ac.resume();
+      } catch (e) { an = null; }
+    }
+    function draw(ts) {
+      var w = cv.width, h = cv.height, mid = h / 2, n = 140, d = Math.min(2, devicePixelRatio || 1);
+      if (!t0) t0 = ts || 0;
+      var t = ((ts || 0) - t0) / 1000;
+      amp += ((on ? 1 : 0.12) - amp) * 0.08;
+      cx.clearRect(0, 0, w, h);
+      var live = an && on && real;
+      if (live) an.getByteTimeDomainData(buf);
+      cx.beginPath();
+      for (var i = 0; i <= n; i++) {
+        var x = i / n * w, y;
+        var edge = Math.sin(Math.PI * i / n);           /* 양끝은 0으로 모이게 */
+        if (live) {
+          var v = (buf[Math.floor(i / n * (buf.length - 1))] - 128) / 128;
+          y = mid + v * mid * 2.2 * edge;
+        } else {
+          var k = Math.sin(i * 1.7 + t * 9) * 0.5 + Math.sin(i * 0.43 - t * 5.3) * 0.35 + Math.sin(i * 3.9 + t * 13) * 0.25;
+          y = mid + k * mid * 0.8 * amp * edge * (i % 2 ? 1 : -0.6);
+        }
+        y = Math.max(1, Math.min(h - 1, y));
+        if (i) cx.lineTo(x, y); else cx.moveTo(x, y);
+      }
+      cx.lineWidth = d; cx.lineJoin = "miter"; cx.strokeStyle = on ? "rgba(240,244,250,.95)" : "rgba(233,237,242,.35)";
+      cx.stroke();
+      if (on || amp > 0.13) raf = requestAnimationFrame(draw); else raf = 0;
+    }
+    size(); draw(0);
+    addEventListener("resize", function () { size(); if (!raf) draw(0); });
+    return { run: function (v, isReal) {
+      on = v; real = !!isReal; if (v && real) analyser();
+      if (RM) { draw(0); return; }
+      if (!raf) raf = requestAnimationFrame(draw);
+    } };
   }
 
   /* ------------------------------------------------------- unit pages */

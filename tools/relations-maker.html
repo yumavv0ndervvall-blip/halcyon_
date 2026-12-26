@@ -6,7 +6,7 @@
   <title>RELATIONS MAKER | PERSONA ARCHIVE</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../assets/css/halcyon.css?v=5">
+  <link rel="stylesheet" href="../assets/css/halcyon.css?v=6">
   <style>
     body { background: #080b11; overflow: hidden; }
     .mk { height: 100vh; display: grid; grid-template-rows: auto 1fr; }
@@ -60,6 +60,14 @@
     .mk-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 160%); background: var(--text); color: var(--bg-3); padding: 10px 14px; font-size: 13px; font-weight: 650; transition: transform .4s var(--ease); z-index: 99; }
     .mk-toast.on { transform: translate(-50%, 0); }
     .warn { color: #e9a37a; }
+    .mk-modal { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(4,6,10,.8); }
+    .mk-modal.on { display: grid; }
+    .mk-modal > div { width: min(640px, 92vw); max-height: 80vh; display: grid; gap: 10px; padding: 18px; background: #0b0f17; border: 1px solid var(--line-2); }
+    .preset-list { display: grid; gap: 4px; max-height: 46vh; overflow: auto; }
+    .preset-list .pi { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 6px; align-items: center; padding: 8px 10px; border: 1px solid var(--line-2); }
+    .preset-list .pi b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .preset-list .pi small { display: block; font-size: 11px; color: var(--text-3); font-weight: 500; }
+    .preset-list .empty { padding: 14px; text-align: center; font-size: 12px; color: var(--text-3); border: 1px dashed var(--line-2); }
   </style>
 </head>
 <body data-no-chrome>
@@ -67,6 +75,7 @@
   <div class="mk-top">
     <h1>RELATIONS MAKER<small>PERSONA ARCHIVE · 개인용</small></h1>
     <button class="tbtn" type="button" id="btnReset">사이트 데이터로 되돌리기</button>
+    <button class="tbtn" type="button" id="btnPreset">프리셋</button>
     <label class="tbtn" style="cursor:pointer">relations.js 열기<input type="file" id="fileIn" accept=".js,.json" hidden></label>
     <span class="sp"></span>
     <span class="mk-status" id="status"></span>
@@ -92,6 +101,13 @@
     <div class="mk-prev"><span class="label">LIVE PREVIEW</span><div id="prev" style="margin-top:10px"></div></div>
   </div>
 </div>
+<div class="mk-modal" id="presetModal"><div>
+  <b style="font-size:13px;letter-spacing:.12em">PRESETS</b>
+  <p class="hint">지금 관계도 상태를 이름을 붙여 저장해 두고 다시 불러올 수 있어요. 이 브라우저에 저장됩니다.</p>
+  <div style="display:flex;gap:6px"><input type="text" id="presetName" placeholder="프리셋 이름 (예: 시즌1 관계도)"><button class="tbtn solid" type="button" id="presetSave">현재 내용 저장</button></div>
+  <div class="preset-list" id="presetList"></div>
+  <div style="display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap"><span style="display:flex;gap:6px"><button class="tbtn" type="button" id="presetExport">프리셋 파일로 내보내기</button><label class="tbtn" style="cursor:pointer">프리셋 파일 가져오기<input type="file" id="presetImport" accept=".json" hidden></label></span><button class="tbtn" type="button" id="presetClose">닫기</button></div>
+</div></div>
 <div class="mk-toast" id="toast"></div>
 
 <script src="../data/characters.js"></script>
@@ -132,10 +148,10 @@
   function renderPane() {
     var h = "";
     if (tab === "links") {
-      h += '<p class="hint">두 대상을 선으로 잇습니다. 인물뿐 아니라 <b>▣ 유닛 · 그룹 전체</b>도 고를 수 있어요 (예: 케언 ↔ ▣ REARGUARD, ▣ S.F.S. ↔ ▣ REARGUARD).<br><b>↔</b> 양방향, <b>→</b> 한쪽 방향, <b>—</b> 화살표 없음. 화살표와 라벨은 사이트에서 마우스를 올렸을 때 보입니다.</p>';
+      h += '<p class="hint">두 대상을 관계로 묶습니다. 인물뿐 아니라 <b>▣ 유닛 · 그룹 전체</b>도 고를 수 있어요 (예: 케언 · ▣ REARGUARD).<br>사이트에는 선이 그려지지 않아요. 마우스를 올리면 연결된 인물이 밝아지고, 누르면 여기 적은 설명이 패널에 나옵니다. <b>서로 / 한쪽에서</b>는 설명 문구의 방향만 정해요.</p>';
       D.links.forEach(function (l, i) {
         var P = "links." + i;
-        h += '<div class="item"><div class="linkrow"><select data-path="' + P + '.from">' + opts(l.from, "선택", true) + '</select><select data-path="' + P + '.dir"><option value="both"' + (l.dir === "both" ? " selected" : "") + '>↔</option><option value="forward"' + (l.dir === "forward" ? " selected" : "") + '>→</option><option value="none"' + (l.dir === "none" ? " selected" : "") + '>—</option></select><select data-path="' + P + '.to">' + opts(l.to, "선택", true) + "</select></div>" +
+        h += '<div class="item"><div class="linkrow"><select data-path="' + P + '.from">' + opts(l.from, "선택", true) + '</select><select data-path="' + P + '.dir"><option value="both"' + (l.dir === "both" ? " selected" : "") + '>서로</option><option value="forward"' + (l.dir === "forward" ? " selected" : "") + '>한쪽에서</option><option value="none"' + (l.dir === "none" ? " selected" : "") + '>—</option></select><select data-path="' + P + '.to">' + opts(l.to, "선택", true) + "</select></div>" +
           '<div class="g3"><input type="text" data-path="' + P + '.label" value="' + esc(l.label || "") + '" placeholder="관계 설명 (예: 남매)"><select data-path="' + P + '.type">' + D.types.map(function (t) { return '<option value="' + t.id + '"' + (t.id === l.type ? " selected" : "") + ">" + esc(t.label) + "</option>"; }).join("") + "</select>" + ctl("links", i) + "</div>" +
           (l.from && l.to && l.from === l.to ? '<p class="hint warn">같은 인물끼리는 이을 수 없어요.</p>' : "") + "</div>";
       });
@@ -281,6 +297,43 @@
     D = Object.assign({ types: [], groups: [], links: [], thoughts: {}, bundles: [], extras: [] }, d);
     renderPane(); preview(); changed(false);
   }
+
+  /* ------------------------------------------------ presets */
+  var PKEY = "hc-relations-presets";
+  function presets() { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } }
+  function savePresets(a) { try { localStorage.setItem(PKEY, JSON.stringify(a)); return true; } catch (e) { toast("저장 공간이 부족해요"); return false; } }
+  function drawPresets() {
+    var a = presets();
+    $("#presetList").innerHTML = a.length ? a.map(function (p, i) {
+      return '<div class="pi"><div><b>' + esc(p.name) + "</b><small>" + esc(new Date(p.at).toLocaleString("ko-KR")) + " · 관계선 " + ((p.data.links || []).length) + "개</small></div>" +
+        '<button class="tbtn" type="button" data-p="load" data-i="' + i + '">불러오기</button><button class="tbtn" type="button" data-p="over" data-i="' + i + '">덮어쓰기</button><button class="tbtn" type="button" data-p="del" data-i="' + i + '">삭제</button></div>';
+    }).join("") : '<p class="empty">저장된 프리셋이 없어요.</p>';
+  }
+  var pm = $("#presetModal");
+  $("#btnPreset").addEventListener("click", function () { drawPresets(); pm.classList.add("on"); $("#presetName").focus(); });
+  $("#presetClose").addEventListener("click", function () { pm.classList.remove("on"); });
+  pm.addEventListener("click", function (e) { if (e.target === pm) pm.classList.remove("on"); });
+  $("#presetSave").addEventListener("click", function () {
+    var n = $("#presetName").value.trim() || "관계도 · " + new Date().toLocaleString("ko-KR");
+    var a = presets(); a.unshift({ name: n, at: Date.now(), data: clone(D) });
+    if (savePresets(a)) { $("#presetName").value = ""; drawPresets(); toast("“" + n + "” 프리셋을 저장했어요"); }
+  });
+  $("#presetList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-p]"); if (!b) return;
+    var a = presets(), i = +b.dataset.i, p = a[i]; if (!p) return;
+    if (b.dataset.p === "load") { if (confirm("“" + p.name + "” 을 불러올까요? 지금 작업 중인 내용은 바뀝니다.")) { load(clone(p.data)); pm.classList.remove("on"); toast("불러왔어요"); } }
+    else if (b.dataset.p === "over") { if (confirm("“" + p.name + "” 을 지금 내용으로 덮어쓸까요?")) { p.data = clone(D); p.at = Date.now(); savePresets(a); drawPresets(); toast("덮어썼어요"); } }
+    else if (b.dataset.p === "del") { if (confirm("“" + p.name + "” 을 삭제할까요?")) { a.splice(i, 1); savePresets(a); drawPresets(); } }
+  });
+  $("#presetExport").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(presets(), null, 1)], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "relations-presets.json"; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("#presetImport").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () { try { var add = JSON.parse(rd.result); if (!Array.isArray(add)) throw 0; savePresets(add.concat(presets())); drawPresets(); toast(add.length + "개 프리셋을 가져왔어요"); } catch (e) { toast("프리셋 파일이 아니에요"); } };
+    rd.readAsText(f, "utf-8"); this.value = "";
+  });
 
   function start() {
     H = window.HALCYON; C = H.chars();

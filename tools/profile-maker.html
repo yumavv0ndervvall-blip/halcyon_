@@ -6,7 +6,7 @@
   <title>PROFILE MAKER | PERSONA ARCHIVE</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../assets/css/halcyon.css?v=5">
+  <link rel="stylesheet" href="../assets/css/halcyon.css?v=6">
   <style>
     /* ===================== MAKER UI ===================== */
     body { background: #080b11; overflow: hidden; }
@@ -108,6 +108,16 @@
     .mk-modal { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(4,6,10,.8); }
     .mk-modal.on { display: grid; }
     .mk-modal > div { width: min(640px, 92vw); max-height: 80vh; display: grid; gap: 10px; padding: 18px; background: #0b0f17; border: 1px solid var(--line-2); }
+    .preset-list { display: grid; gap: 4px; max-height: 46vh; overflow: auto; }
+    .preset-list .pi { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 6px; align-items: center; padding: 8px 10px; border: 1px solid var(--line-2); }
+    .preset-list .pi b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .preset-list .pi small { display: block; font-size: 11px; color: var(--text-3); font-weight: 500; }
+    .preset-list .empty { padding: 14px; text-align: center; font-size: 12px; color: var(--text-3); border: 1px dashed var(--line-2); }
+    .upf { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: end; }
+    .upbtn { height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line-2); font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .upbtn:hover { border-color: var(--text-3); }
+    .upbtn.has { border-color: var(--accent); color: var(--accent); }
+    .codeout { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; padding: 10px; background: #070a10; border: 1px solid var(--line-2); white-space: pre-wrap; word-break: break-all; }
     .mk-modal textarea { min-height: 300px; font-size: 12px; font-variant-numeric: tabular-nums; }
     @media (max-width: 980px) { .mk-body { grid-template-columns: 1fr; } .mk-prev { display: none; } body { overflow: auto; } .mk { height: auto; } }
   </style>
@@ -118,6 +128,7 @@
     <h1>PROFILE MAKER<small>PERSONA ARCHIVE · 개인용</small></h1>
     <select id="loadSel" style="width:auto;min-width:180px" aria-label="기존 프로필 불러오기"><option value="">기존 프로필 불러오기…</option></select>
     <button class="tbtn" type="button" id="btnNew">새 프로필</button>
+    <button class="tbtn" type="button" id="btnPreset">프리셋</button>
     <label class="tbtn" style="cursor:pointer">파일 열기<input type="file" id="fileIn" accept=".html,.json" hidden></label>
     <span class="sp"></span>
     <span class="mk-status" id="status">자동 저장됨</span>
@@ -133,6 +144,13 @@
   </div>
 </div>
 <div class="mk-modal" id="jsonModal"><div><b style="font-size:13px;letter-spacing:.12em">PROFILE JSON</b><p class="hint">복사해서 보관하거나, 다른 JSON 을 붙여 넣고 적용할 수 있습니다.</p><textarea id="jsonArea"></textarea><div style="display:flex;gap:6px;justify-content:flex-end"><button class="tbtn" type="button" id="jsonCopy">복사</button><button class="tbtn" type="button" id="jsonApply">붙여넣은 내용 적용</button><button class="tbtn solid" type="button" id="jsonClose">닫기</button></div></div></div>
+<div class="mk-modal" id="presetModal"><div>
+  <b style="font-size:13px;letter-spacing:.12em">PRESETS</b>
+  <p class="hint">지금 작성 중인 프로필을 이름을 붙여 저장해 두고, 언제든 다시 불러올 수 있어요. 이 브라우저에 저장됩니다. 다른 컴퓨터로 옮기려면 파일로 내보내세요.</p>
+  <div style="display:flex;gap:6px"><input type="text" id="presetName" placeholder="프리셋 이름 (예: 카인 기본형, 빈 틀 - 섹션만)"><button class="tbtn solid" type="button" id="presetSave">현재 내용 저장</button></div>
+  <div class="preset-list" id="presetList"></div>
+  <div style="display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap"><span style="display:flex;gap:6px"><button class="tbtn" type="button" id="presetExport">프리셋 파일로 내보내기</button><label class="tbtn" style="cursor:pointer">프리셋 파일 가져오기<input type="file" id="presetImport" accept=".json" hidden></label></span><button class="tbtn" type="button" id="presetClose">닫기</button></div>
+</div></div>
 <div class="mk-toast" id="toast"></div>
 
 <script src="../data/characters.js"></script>
@@ -142,7 +160,7 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var V = "5";
+  var V = "6";
   var KEY = "hc-profile-maker-draft";
 
   var ATTRS = [["", "없음"], ["fire", "불"], ["water", "물"], ["wind", "바람"], ["lightning", "번개"], ["ice", "얼음"], ["plant", "풀"], ["none", "무속성"]];
@@ -190,6 +208,19 @@
     return { effect: effect, trigger: "last-next", clicks: 3, buttonLabel: "기록 해제 요청", image: "", pages: [{ title: "", code: "", text: "" }], banner: { title: "", sub: "" }, stateLabel: "UNSEALED", recordLabel: "PRIVATE RECORD", swaps: [], messages: [], fragments: [] };
   }
 
+  var CH = window.HALCYON_CHARACTERS || { groups: [], list: [] }, GROUPS = CH.groups || [];
+  function rosterInfo() {
+    if (!D._roster) {
+      var slug = (D.slug || "").trim(), c = (CH.list || []).filter(function (x) { return x.page === "roster/" + slug || x.id === slug; })[0] || {};
+      D._roster = { id: c.id || slug, name: c.name || "", code: c.code || (D.hero && D.hero.title) || "", grade: c.grade || "", attr: c.attr || "", group: c.group || ((GROUPS[0] || {}).id || ""), img: c.id ? "images/profile/" + c.id + "_pf.png" : "" };
+    }
+    return D._roster;
+  }
+  function charLine() {
+    var R = rosterInfo(), slug = (D.slug || R.id || "").trim();
+    return '{ id: "' + R.id + '", name: "' + R.name + '", code: "' + R.code + '", group: "' + R.group + '", attr: "' + (R.attr || "none") + '", grade: "' + R.grade + '", page: "' + (slug ? "roster/" + slug : "") + '" },';
+  }
+
   /* ------------------------------------------------ state + path utils */
   var D = null, openCards = {};
   function getP(path) { return path.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, D); }
@@ -200,7 +231,24 @@
     var v = getP(path); v = v == null ? "" : v;
     if (kind === "area") return '<label class="f"><span>' + esc(label) + '</span><textarea data-path="' + path + '" placeholder="' + esc(ph || "") + '">' + esc(v) + "</textarea></label>";
     if (kind === "attr") return '<label class="f"><span>' + esc(label) + '</span><select data-path="' + path + '">' + ATTRS.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === v ? " selected" : "") + ">" + a[1] + "</option>"; }).join("") + "</select></label>";
-    return '<label class="f"><span>' + esc(label) + '</span><input type="text" data-path="' + path + '" value="' + esc(v) + '" placeholder="' + esc(ph || "") + '"></label>';
+    var base = '<label class="f"><span>' + esc(label) + '</span><input type="text" data-path="' + path + '" value="' + esc(v) + '" placeholder="' + esc(ph || "") + '"></label>';
+    var fold = upFolder(path);
+    if (!fold) return base;
+    var isAudio = fold === "audio/";
+    return '<div class="upf">' + base + '<label class="upbtn' + (UP[v] ? " has" : "") + '" title="파일을 고르면 미리보기에 바로 보여요">' + (UP[v] ? "✓ 업로드됨" : (isAudio ? "음원 업로드" : "이미지 업로드")) +
+      '<input type="file" hidden data-upload="' + path + '" accept="' + (isAudio ? "audio/*" : "image/*") + '"></label></div>';
+  }
+  /* 업로드한 파일은 미리보기에서만 쓰입니다 (경로 → 임시 주소). 내보내는 HTML 에는 경로 글자만 들어갑니다. */
+  var UP = {};
+  function upFolder(path) {
+    if (path === "hero.image" || path === "_roster.img") return "images/profile/";
+    if (/\.cover$/.test(path)) return "images/themesong/";
+    if (/\.audio$/.test(path)) return "audio/";
+    if (/^sections\.\d+\.(secret\.)?image$/.test(path)) return "images/backlog/";
+    return "";
+  }
+  function previewData() {
+    return JSON.parse(JSON.stringify(clean(D)), function (k, v) { return typeof v === "string" && UP[v] ? UP[v] : v; });
   }
   function rowCtl(listPath, i) {
     return '<div class="ctl"><button class="ibtn" type="button" data-act="up" data-list="' + listPath + '" data-i="' + i + '" aria-label="위로">↑</button><button class="ibtn" type="button" data-act="down" data-list="' + listPath + '" data-i="' + i + '" aria-label="아래로">↓</button><button class="ibtn del" type="button" data-act="rm" data-list="' + listPath + '" data-i="' + i + '" aria-label="삭제">×</button></div>';
@@ -283,6 +331,16 @@
         var v = (D.hero && D.hero.summon) || "";
         return '<label style="--sw:' + a[2] + '"><input type="radio" name="summon-c" value="' + a[0] + '" data-path="hero.summon"' + (a[0] === v ? " checked" : "") + '><i></i>' + a[1] + "</label>";
       }).join("") + "</div></div></div>";
+    var R = rosterInfo();
+    h += '<div class="group-title">로스터 미리보기 · 사이트에는 저장되지 않음</div><div class="card-ed open"><div class="bd" style="display:grid">' +
+      '<p class="hint">로스터 카드가 어떻게 보일지, 눌렀을 때 연출이 어떻게 나올지 미리 확인해요. 이미지를 업로드하면 바로 반영됩니다. 아래 한 줄을 <b>data/characters.js</b> 의 list 에 넣으면 로스터에 등록돼요.</p>' +
+      '<div class="grid2">' + input("_roster.name", "이름", "", "카인") + input("_roster.code", "코드네임", "", "KAIN") + "</div>" +
+      '<div class="grid2">' + input("_roster.id", "id (영문 · 이미지 이름)", "", "kain") + input("_roster.grade", "등급 표기", "", "S급 불") + "</div>" +
+      '<div class="grid2">' + input("_roster.attr", "속성", "attr") +
+        '<label class="f"><span>그룹</span><select data-path="_roster.group">' + GROUPS.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === R.group ? " selected" : "") + ">" + esc(g.name + (g.sub ? " · " + g.sub : "")) + "</option>"; }).join("") + "</select></label></div>" +
+      input("_roster.img", "로스터 이미지 (세로 650×950)", "", "images/profile/이름_pf.png") +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="tbtn accent" type="button" data-act="cardpreview">▶ 로스터 카드 보기</button><button class="tbtn accent" type="button" data-act="summonpreview">▶ 클릭 연출 보기</button><button class="tbtn" type="button" data-act="copyline">아래 줄 복사</button></div>' +
+      '<div class="codeout" id="charLine">' + esc(charLine()) + "</div></div></div>";
     h += '<div class="group-title">섹션 · 드래그하거나 ↑↓로 순서 변경</div><div data-dnd="sections">';
     D.sections.forEach(function (s, i) {
       var sc = SCHEMA[s.type] || { name: s.type, desc: "" };
@@ -304,11 +362,21 @@
   var ed = $("#editor");
   ed.addEventListener("input", function (e) {
     var t = e.target;
+    if (t.dataset.path && /^_roster\./.test(t.dataset.path)) { setP(t.dataset.path, t.value); var cl = $("#charLine"); if (cl) cl.textContent = charLine(); saveSoon(); return; }
     if (t.dataset.path) { setP(t.dataset.path, t.value); changed(); if (/\.title$/.test(t.dataset.path) && /^sections\.\d+\.title$/.test(t.dataset.path)) { var c = t.closest(".card-ed"); if (c) $("header b", c).textContent = t.value || "(제목 없음)"; } }
     if (t.dataset.lines) { setP(t.dataset.lines, t.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean)); changed(); }
   });
   ed.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.dataset.upload) {
+      var f = t.files[0]; if (!f) return;
+      var path = t.dataset.upload, name = upFolder(path) + f.name.replace(/\s+/g, "_");
+      UP[name] = URL.createObjectURL(f);
+      setP(path, name); render(); changed(true);
+      toast("미리보기에 반영했어요. 사이트에는 " + name + " 로 이 파일을 올려 주세요.");
+      return;
+    }
+    if (t.dataset.path && /^_roster\./.test(t.dataset.path)) { setP(t.dataset.path, t.value); var cl2 = $("#charLine"); if (cl2) cl2.textContent = charLine(); saveSoon(); return; }
     if (t.dataset.fx != null) {
       var s = D.sections[+t.dataset.fx];
       if (t.value === "none") s.secret = null;
@@ -339,6 +407,9 @@
       case "hide": D.sections[i].hidden = !D.sections[i].hidden; break;
       case "secadd": D.sections.push(blank(b.dataset.type)); openCards[(D.sections.length - 1) + ":" + b.dataset.type] = true; break;
       case "fxpreview": changed(true); setTimeout(function () { fxPreview(+b.dataset.sec); }, 450); return;
+      case "cardpreview": cardPreview(); return;
+      case "summonpreview": summonPreview(); return;
+      case "copyline": try { navigator.clipboard.writeText(charLine()); toast("복사했어요. data/characters.js 의 list 에 붙여 넣으세요."); } catch (er) { toast("복사하지 못했어요. 직접 선택해서 복사해 주세요."); } return;
     }
     render(); changed();
   });
@@ -393,7 +464,7 @@
   var frame = $("#preview"), frameReady = false, pending = null;
   function bootFrame() {
     frameReady = false;
-    var html = pageHTML(D).replace("<head>", '<head>\n  <base href="../roster/">').replace("<body>", "<body data-no-chrome>");
+    var html = pageHTML(previewData()).replace("<head>", '<head>\n  <base href="../roster/">').replace("<body>", "<body data-no-chrome>");
     frame.srcdoc = html;
   }
   frame.addEventListener("load", function () {
@@ -406,7 +477,7 @@
     var w = frame.contentWindow;
     if (!frameReady || !w || !w.HALCYON || !w.HALCYON.renderProfile) { pending = true; return; }
     var y = w.scrollY;
-    w.document.getElementById("profile-data").textContent = JSON.stringify(clean(D));
+    w.document.getElementById("profile-data").textContent = JSON.stringify(previewData());
     w.HALCYON.renderProfile();
     $$(".hero_card, .sec-head, [data-reveal], [data-reveal-img]", w.document).forEach(function (x) { x.classList.add("is-in"); });
     w.scrollTo(0, y);
@@ -416,6 +487,29 @@
     $("#status").textContent = "저장 중…";
     clearTimeout(tPrev); tPrev = setTimeout(pushPreview, now ? 0 : 260);
     clearTimeout(tSave); tSave = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(D)); $("#status").textContent = "자동 저장됨 · " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { $("#status").textContent = "자동 저장 실패"; } }, 500);
+  }
+  function saveSoon() { clearTimeout(tSave); tSave = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }, 400); }
+  function rosterChar() {
+    var R = rosterInfo();
+    return { id: R.id || "preview", name: R.name || "이름", code: R.code || (D.hero && D.hero.title) || "CODE", attr: R.attr || "none", grade: R.grade || "", group: R.group, img: UP[R.img] || R.img };
+  }
+  function cardPreview() {
+    var w = frame.contentWindow; if (!w || !w.HALCYON) { toast("미리보기가 아직 준비되지 않았어요"); return; }
+    var d = w.document, c = rosterChar(), g = GROUPS.filter(function (x) { return x.id === c.group; })[0] || {};
+    var old = d.getElementById("mk-card"); if (old) old.remove();
+    var el = d.createElement("div"); el.id = "mk-card";
+    el.setAttribute("style", "position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(4,6,10,.82);backdrop-filter:blur(6px)");
+    el.innerHTML = '<div style="display:grid;gap:14px;justify-items:center"><div class="roster-group" style="--g:' + esc(g.color || "#9fb8e6") + ';width:200px"><div class="card-grid" style="grid-template-columns:1fr">' +
+      '<span class="card is-open" data-attr="' + esc(c.attr) + '"><span class="card-media"><img src="' + esc(w.HALCYON.asset(c.img)) + '" alt="" width="650" height="950"></span>' +
+      '<span class="card-info"><span class="card-name">' + esc(c.name) + '</span><span class="card-code">' + esc(c.code) + '</span><span class="attr-tag" data-attr="' + esc(c.attr) + '">' + esc(c.grade) + "</span></span></span></div></div>" +
+      '<p style="font-size:12px;color:rgba(233,237,242,.5)">' + esc((g.name || "") + (g.sub ? " · " + g.sub : "")) + ' · 클릭해서 닫기</p></div>';
+    el.addEventListener("click", function () { el.remove(); });
+    d.body.appendChild(el);
+  }
+  function summonPreview() {
+    var w = frame.contentWindow; if (!w || !w.HALCYON || !w.HALCYON.summon) { toast("미리보기가 아직 준비되지 않았어요"); return; }
+    var old = w.document.getElementById("mk-card"); if (old) old.remove();
+    w.HALCYON.summon(rosterChar(), "", { preview: true, quote: (D.hero && D.hero.quote) || "", summon: (D.hero && D.hero.summon) || "" });
   }
   function fxPreview(i) {
     var w = frame.contentWindow; if (!w) return;
@@ -507,6 +601,43 @@
   $("#jsonClose").addEventListener("click", function () { modal.classList.remove("on"); });
   $("#jsonCopy").addEventListener("click", function () { $("#jsonArea").select(); try { navigator.clipboard.writeText($("#jsonArea").value); } catch (e) { document.execCommand("copy"); } toast("복사했어요"); });
   $("#jsonApply").addEventListener("click", function () { try { setData(JSON.parse($("#jsonArea").value), "JSON 을 적용했어요"); modal.classList.remove("on"); } catch (e) { toast("JSON 형식이 올바르지 않아요"); } });
+
+  /* ------------------------------------------------ presets */
+  var PKEY = "hc-profile-presets";
+  function presets() { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } }
+  function savePresets(a) { try { localStorage.setItem(PKEY, JSON.stringify(a)); return true; } catch (e) { toast("저장 공간이 부족해요. 오래된 프리셋을 지워 주세요."); return false; } }
+  function drawPresets() {
+    var a = presets();
+    $("#presetList").innerHTML = a.length ? a.map(function (p, i) {
+      return '<div class="pi"><div><b>' + esc(p.name) + "</b><small>" + esc(new Date(p.at).toLocaleString("ko-KR")) + " · 섹션 " + ((p.data.sections || []).length) + "개</small></div>" +
+        '<button class="tbtn" type="button" data-p="load" data-i="' + i + '">불러오기</button><button class="tbtn" type="button" data-p="over" data-i="' + i + '">덮어쓰기</button><button class="tbtn" type="button" data-p="del" data-i="' + i + '">삭제</button></div>';
+    }).join("") : '<p class="empty">저장된 프리셋이 없어요.</p>';
+  }
+  var pm = $("#presetModal");
+  $("#btnPreset").addEventListener("click", function () { drawPresets(); pm.classList.add("on"); $("#presetName").focus(); });
+  $("#presetClose").addEventListener("click", function () { pm.classList.remove("on"); });
+  pm.addEventListener("click", function (e) { if (e.target === pm) pm.classList.remove("on"); });
+  $("#presetSave").addEventListener("click", function () {
+    var n = $("#presetName").value.trim() || ((D.hero && D.hero.title) || "프리셋") + " · " + new Date().toLocaleDateString("ko-KR");
+    var a = presets(); a.unshift({ name: n, at: Date.now(), data: JSON.parse(JSON.stringify(D)) });
+    if (savePresets(a)) { $("#presetName").value = ""; drawPresets(); toast("“" + n + "” 프리셋을 저장했어요"); }
+  });
+  $("#presetList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-p]"); if (!b) return;
+    var a = presets(), i = +b.dataset.i, p = a[i]; if (!p) return;
+    if (b.dataset.p === "load") { if (confirm("“" + p.name + "” 을 불러올까요? 지금 작성 중인 내용은 바뀝니다.")) { setData(JSON.parse(JSON.stringify(p.data)), "“" + p.name + "” 을 불러왔어요"); pm.classList.remove("on"); } }
+    else if (b.dataset.p === "over") { if (confirm("“" + p.name + "” 을 지금 내용으로 덮어쓸까요?")) { p.data = JSON.parse(JSON.stringify(D)); p.at = Date.now(); savePresets(a); drawPresets(); toast("덮어썼어요"); } }
+    else if (b.dataset.p === "del") { if (confirm("“" + p.name + "” 을 삭제할까요?")) { a.splice(i, 1); savePresets(a); drawPresets(); } }
+  });
+  $("#presetExport").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(presets(), null, 1)], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "profile-presets.json"; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("#presetImport").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () { try { var add = JSON.parse(rd.result); if (!Array.isArray(add)) throw 0; savePresets(add.concat(presets())); drawPresets(); toast(add.length + "개 프리셋을 가져왔어요"); } catch (e) { toast("프리셋 파일이 아니에요"); } };
+    rd.readAsText(f, "utf-8"); this.value = "";
+  });
 
   var tt;
   function toast(m) { var t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("on"); }, 2600); }
