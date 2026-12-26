@@ -9,6 +9,7 @@
   "use strict";
 
   var NAV = [
+    { label: "Home", href: "index" },
     { label: "Roster", href: "roster" },
     { label: "Units", children: [
       { label: "VANGUARD ∅", href: "alpha" },
@@ -21,7 +22,7 @@
 
   var FOOTER_TEXT = [
     "<strong>UNOFFICIAL PERSONA ARCHIVE</strong>",
-    "<span>이 사이트는 AI(Claude)의 도움을 받아 디자인·제작되었으며, 사이트 내 모든 이미지는 AI 생성 이미지를 포함합니다.</span>"
+    "<span>이 사이트는 AI의 도움을 받아 제작되었으며, 사이트 내 모든 이미지는 AI 생성 이미지를 포함합니다.</span>"
   ];
 
   var doc = document;
@@ -114,7 +115,7 @@
     }).join("");
     var nav = doc.createElement("header");
     nav.className = "site-nav";
-    nav.innerHTML = '<div class="site-nav-inner"><a class="brand" href="' + BASE + 'index" aria-label="PERSONA ARCHIVE 메인">PERSONA ARCHIVE</a>' +
+    nav.innerHTML = '<div class="site-nav-inner">' +
       '<nav class="nav-menu" id="navMenu" aria-label="주요 메뉴">' + items + "</nav>" +
       '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="메뉴"><i aria-hidden="true"></i></button></div>' +
       '<span class="nav-progress" aria-hidden="true"></span>';
